@@ -25,7 +25,11 @@ export const MobileStatusPane: React.FC<{
   const sessionId = useSessionUIStore((state) => state.currentSessionId);
   const directory = useEffectiveDirectory() ?? null;
   const layout = useWorkStatusSectionLayout();
-  useLoadSessionTodos(sessionId, directory, visible && isWorkStatusSectionVisible(layout.hiddenSections, 'tasks'));
+  useLoadSessionTodos(
+    sessionId,
+    directory,
+    sectionsDialogOpen || (visible && isWorkStatusSectionVisible(layout.hiddenSections, 'tasks')),
+  );
   const [renderedSections, setRenderedSections] = React.useState(1);
   React.useEffect(() => {
     if (visible) setRenderedSections((count) => Math.max(count, 1));
@@ -33,7 +37,7 @@ export const MobileStatusPane: React.FC<{
   const showNothing = !layout.allSectionsHidden && renderedSections === 0;
 
   return (
-    <div className="relative flex h-full min-h-0 flex-col">
+    <div data-theme-part="work-status" className="relative flex h-full min-h-0 flex-col">
       {visible && !layout.allSectionsHidden ? (
         <LeaveWorkStatusContext.Provider value={onLeave}>
           <WorkStatusTouchContext.Provider value>

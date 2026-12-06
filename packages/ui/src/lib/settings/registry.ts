@@ -22,7 +22,6 @@ import { z } from 'zod';
 import {
   fromSchema,
   mapParser,
-  parseActivityRenderMode,
   parseKeepEarlierReplies,
   parseBoolean,
   parseChatWidth,
@@ -87,6 +86,7 @@ type SettingsUiBinding<T> = {
   read(): T | undefined;
   write(value: T, snapshot: SettingsSiblingView): void;
   autoSave: boolean;
+  initial?(): T;
 };
 
 export type SettingsFieldSpec<T> = {
@@ -113,6 +113,7 @@ const uiStore = <K extends keyof UIStoreState>(
   read: () => useUIStore.getState()[key],
   write,
   autoSave: options.autoSave ?? true,
+  initial: () => useUIStore.getInitialState()[key],
 });
 
 const setUi = <K extends keyof UIStoreState>(key: K) => (value: UIStoreState[K]): void => {
@@ -198,6 +199,8 @@ export const SETTINGS_REGISTRY = {
   homeDirectory: field({ scope: 'instance', parse: parseNonEmptyString }),
   opencodeBinary: field({ scope: 'instance', parse: parseTrimmedString }),
   pythonInterpreter: field({ scope: 'instance', parse: parseTrimmedString }),
+  outboundProxyUrl: field({ scope: 'instance', parse: parseTrimmedString }),
+  outboundProxySupported: field({ scope: 'instance', computed: true, parse: parseBoolean }),
   useGlobalOpenCodeService: field({ scope: 'instance', parse: parseBoolean }),
   serverUpdateChannel: field({ scope: 'instance', surfaces: ['web'], parse: parseOneOf(['stable', 'canary']) }),
   projects: field<ProjectEntry[]>({ scope: 'instance', parse: parseProjects }),
@@ -237,12 +240,6 @@ export const SETTINGS_REGISTRY = {
     surfaces: ['web', 'desktop', 'mobile'],
     parse: parseBoolean,
     ui: uiStore('messageSearchEnabled', (v) => useUIStore.getState().setMessageSearchEnabled(v)),
-  }),
-  messageSearchReasoningEnabled: field({
-    scope: 'instance',
-    surfaces: ['web', 'desktop', 'mobile'],
-    parse: parseBoolean,
-    ui: uiStore('messageSearchReasoningEnabled', (v) => useUIStore.getState().setMessageSearchReasoningEnabled(v)),
   }),
   agentControlToolEnabled: field({ scope: 'instance', parse: parseBoolean, ui: uiStore('agentControlToolEnabled', (v) => useUIStore.getState().setAgentControlToolEnabled(v)) }),
   agentScheduleToolEnabled: field({ scope: 'instance', parse: parseBoolean, ui: uiStore('agentScheduleToolEnabled', (v) => useUIStore.getState().setAgentScheduleToolEnabled(v)) }),
@@ -391,12 +388,11 @@ export const SETTINGS_REGISTRY = {
   }),
 
   showReasoningTraces: field({ scope: 'profile', parse: parseBoolean, ui: uiStore('showReasoningTraces', (v) => useUIStore.getState().setShowReasoningTraces(v)) }),
-  streamingAutoFollowEnabled: field({ scope: 'profile', perSurface: true, parse: parseBoolean, ui: uiStore('streamingAutoFollowEnabled', (v) => useUIStore.getState().setStreamingAutoFollowEnabled(v)) }),
   collapsibleThinkingBlocks: field({ scope: 'profile', parse: parseBoolean, ui: uiStore('collapsibleThinkingBlocks', (v) => useUIStore.getState().setCollapsibleThinkingBlocks(v)) }),
   expandReasoningWhileStreaming: field({ scope: 'profile', parse: parseBoolean, ui: uiStore('expandReasoningWhileStreaming', (v) => useUIStore.getState().setExpandReasoningWhileStreaming(v)) }),
   showTextJustificationActivity: field({ scope: 'profile', parse: parseBoolean }),
   chatRenderMode: field({ scope: 'profile', parse: parseOneOf(['sorted', 'live']) }),
-  activityRenderMode: field({ scope: 'profile', parse: parseActivityRenderMode, ui: uiStore('activityRenderMode', (v) => useUIStore.getState().setActivityRenderMode(v)) }),
+  activityRenderMode: field({ scope: 'profile', parse: parseOneOf(['collapsed', 'text', 'grouped', 'summary']) }),
   mermaidRenderingMode: field({ scope: 'profile', parse: parseOneOf(['svg', 'ascii']), ui: uiStore('mermaidRenderingMode', (v) => useUIStore.getState().setMermaidRenderingMode(v)) }),
   userMessageRenderingMode: field({ scope: 'profile', parse: parseOneOf(['markdown', 'plain']), ui: uiStore('userMessageRenderingMode', (v) => useUIStore.getState().setUserMessageRenderingMode(v)) }),
   collapsibleUserMessages: field({ scope: 'profile', parse: parseBoolean, ui: uiStore('collapsibleUserMessages', (v) => useUIStore.getState().setCollapsibleUserMessages(v)) }),
@@ -458,6 +454,7 @@ export const SETTINGS_REGISTRY = {
   largeTextPasteBehavior: field({ scope: 'profile', parse: parseLargeTextPasteBehavior, ui: uiStore('largeTextPasteBehavior', (v) => useUIStore.getState().setLargeTextPasteBehavior(v)) }),
   documentAttachBehavior: field({ scope: 'profile', parse: parseDocumentAttachBehavior, ui: uiStore('documentAttachBehavior', (v) => useUIStore.getState().setDocumentAttachBehavior(v)) }),
   savePastedImagesAsFiles: field({ scope: 'profile', parse: parseBoolean, ui: uiStore('savePastedImagesAsFiles', (v) => useUIStore.getState().setSavePastedImagesAsFiles(v)) }),
+  keepModelOnAgentSwitch: field({ scope: 'profile', parse: parseBoolean, ui: uiStore('keepModelOnAgentSwitch', (v) => useUIStore.getState().setKeepModelOnAgentSwitch(v)) }),
   followUpBehavior: field({
     scope: 'profile',
     parse: parseFollowUpBehavior,
@@ -540,6 +537,7 @@ export const SETTINGS_REGISTRY = {
   sessionWorkEnabled: field({ scope: 'profile', parse: parseBoolean, ui: uiStore('sessionWorkEnabled', (v) => useUIStore.getState().setSessionWorkEnabled(v)) }),
   sessionAdvisorEnabled: field({ scope: 'profile', parse: parseBoolean, ui: uiStore('sessionAdvisorEnabled', (v) => useUIStore.getState().setSessionAdvisorEnabled(v)) }),
   sessionCheckpointsEnabled: field({ scope: 'profile', parse: parseBoolean, ui: uiStore('sessionCheckpointsEnabled', (v) => useUIStore.getState().setSessionCheckpointsEnabled(v)) }),
+  sessionWorkAutoDoneDays: field({ scope: 'profile', parse: fromSchema(z.number().int().min(0).max(365)), ui: uiStore('sessionWorkAutoDoneDays', (v) => useUIStore.getState().setSessionWorkAutoDoneDays(v)) }),
   sessionReviewOfferEnabled: field({ scope: 'profile', surfaces: ['web', 'desktop', 'mobile'], parse: parseBoolean, ui: uiStore('sessionReviewOfferEnabled', (v) => useUIStore.getState().setSessionReviewOfferEnabled(v)) }),
   sessionGoalEnabled: field({ scope: 'profile', parse: parseBoolean, ui: uiStore('sessionGoalEnabled', (v) => useUIStore.getState().setSessionGoalEnabled(v)) }),
   sessionGoalChecker: field({
@@ -638,6 +636,8 @@ export const LOCAL_DEVICE_KEYS = [
   'contextEditorVisible',
   'contextEditorTreeWidth',
   'gitSidebarWidth',
+  'workflowsSidebarWidth',
+  'lastGitPanelScope',
   'workStatusExpandedSections',
   'messageQueueExpanded',
   'workStatusScrollTop',
@@ -666,6 +666,7 @@ export const DESKTOP_SHELL_KEYS = [
   'desktopHosts',
   'desktopDefaultHostId',
   'desktopInstallId',
+  'desktopKeepServerRunning',
   'desktopLocalPort',
   'desktopSshInstances',
   'desktopWindowState',
@@ -712,7 +713,7 @@ export const applySettingsToStores = (snapshot: DesktopSettings): void => {
   for (const key of SETTINGS_KEYS) {
     const spec = specOf(key);
     if (!spec.ui) continue;
-    const value = snapshot[key];
+    const value = snapshot[key] === undefined && spec.scope === 'instance' ? spec.ui.initial?.() : snapshot[key];
     if (value === undefined) continue;
     if (isSameValue(spec.ui.read(), value)) continue;
     spec.ui.write(value, snapshot);

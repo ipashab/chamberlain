@@ -10,7 +10,7 @@ import { useI18n } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { isVSCodeRuntime } from '@/lib/desktop';
 import { isSessionPinned } from '@/lib/sessionPins';
-import { isLeadSession } from '@/lib/sessionLead';
+import { getLeadAvatar } from '@/lib/sessionLead';
 import { getSessionGoal } from '@/lib/sessionGoalMetadata';
 import { getCurrentSessionAssist } from '@/lib/sessionAssistMetadata';
 import { openGuestSurface } from '@/lib/guests/open-surface';
@@ -109,7 +109,7 @@ function SessionNodeItemComponent(props: SessionNodeItemProps): React.ReactNode 
   const {
     isCurrentSession,
     isActive,
-    runOverviewOpen,
+    chatCovered,
     sessionDirectory,
     sessionProjectId,
     projectRootDirectory,
@@ -146,6 +146,7 @@ function SessionNodeItemComponent(props: SessionNodeItemProps): React.ReactNode 
     isZombie,
     turnActivity,
     isStreaming,
+    isFailed,
     isAiRenaming,
     isSessionActionPending,
     hasPendingPermission,
@@ -156,7 +157,7 @@ function SessionNodeItemComponent(props: SessionNodeItemProps): React.ReactNode 
     showActivityDuration,
     waitingOnUser,
   } = useSessionRowLiveState({ node, sessionDirectory, isExpanded, showSubagentSessions, isActive, timelineBadgeSessionScopes });
-  const showsOpenHiddenSession = useShowsOpenHiddenSession(node, isExpanded, showSubagentSessions, runOverviewOpen);
+  const showsOpenHiddenSession = useShowsOpenHiddenSession(node, isExpanded, showSubagentSessions, chatCovered);
   const { canTrackWork, pinBlocksWork, isInWork, showDoneHint, toggleWork } = useSessionRowWork({
     node,
     ownsWork,
@@ -274,7 +275,7 @@ function SessionNodeItemComponent(props: SessionNodeItemProps): React.ReactNode 
   const { alwaysActionPaddingClass, vscodeAlwaysActionPaddingClass, showQuickArchiveAction } = actionLayout;
   const liveStateMark = isSessionActionPending
     ? <SessionActionSpinner aiRenaming={isAiRenaming} />
-    : showStatusMarker && !waitingOnUser ? <SessionActivityIndicator state={turnActivity ?? 'unread'} tooltip /> : null;
+    : showStatusMarker && !waitingOnUser ? <SessionActivityIndicator state={turnActivity ?? (isFailed ? 'failed' : 'unread')} tooltip /> : null;
   const toggleSubsessions = () => toggleParent(expansionKey);
   const treeChevron = hasChildren && !isTwoLineRow
     ? <SessionTreeChevron expanded={isExpanded} onToggle={toggleSubsessions} />
@@ -283,11 +284,11 @@ function SessionNodeItemComponent(props: SessionNodeItemProps): React.ReactNode 
     ? <SessionLeadToggle expanded={isExpanded} alwaysShowActions={alwaysShowActions} onToggle={toggleSubsessions} />
     : null;
   const leadIconClassName = alwaysShowActions ? 'opacity-0' : 'group-hover:opacity-0 group-has-[:focus-visible]:opacity-0';
-  const isLead = isLeadSession(session);
+  const leadAvatar = getLeadAvatar(session);
   const treeSlot = isTwoLineRow
     ? null
-    : isLead
-      ? <SessionLeadSlot chevron={treeChevron} alwaysShowActions={alwaysShowActions} />
+    : leadAvatar
+      ? <SessionLeadSlot sessionId={session.id} avatar={leadAvatar} chevron={treeChevron} alwaysShowActions={alwaysShowActions} />
       : treeChevron ?? <span aria-hidden className="h-3.5 w-3.5 flex-shrink-0" />;
 
   const streamingIndicator = isZombie
@@ -328,6 +329,7 @@ function SessionNodeItemComponent(props: SessionNodeItemProps): React.ReactNode 
       project={timelineProject}
       projectLabel={tooltipProjectLabel}
       title={sessionTitle}
+      titleMark={isTwoLineRow && leadAvatar ? <SessionLeadSlot sessionId={session.id} avatar={leadAvatar} chevron={null} alwaysShowActions={alwaysShowActions} /> : null}
       titleClassName={isRowSelected || (isHighlighted && !repeat)
         ? 'text-interactive-selection-foreground'
         : isHighlighted
@@ -346,10 +348,7 @@ function SessionNodeItemComponent(props: SessionNodeItemProps): React.ReactNode 
       prBadge={timelinePrBadge}
       zombieIndicator={isTimelineRow ? streamingIndicator : null}
       goal={goalMark}
-      marks={guestMarks.length > 0 || (isTwoLineRow && isLead) ? <>
-        {isTwoLineRow && isLead ? <SessionLeadSlot chevron={null} alwaysShowActions={alwaysShowActions} /> : null}
-        {guestMarks.length > 0 ? <GuestRowMarks marks={guestMarks} onOpen={openGuestMark} /> : null}
-      </> : null}
+      marks={guestMarks.length > 0 ? <GuestRowMarks marks={guestMarks} onOpen={openGuestMark} /> : null}
       badges={badgesAtRowEnd ? null : rowBadges}
       endBadges={badgesAtRowEnd ? rowBadges : null}
       doneHint={showDoneHint ? <DoneHintMark /> : null}
@@ -375,6 +374,7 @@ function SessionNodeItemComponent(props: SessionNodeItemProps): React.ReactNode 
                 data-session-row-box=""
                 data-session-scope={selectionScopeKey ?? ''}
                 data-session-archived={archivedBucket ? '1' : '0'}
+                data-theme-part="session-row" data-session-activity={waitingOnUser ? 'waiting' : isStreaming ? 'busy' : isFailed ? 'failed' : 'idle'}
                 aria-current={isActive ? 'page' : showsOpenHiddenSession ? 'true' : undefined}
                 onClick={interactions.handleRowBackgroundClick}
                 style={{ paddingInlineStart: isTwoLineRow ? sessionDetailedRowPaddingLeft(depth) : sessionTreeRowPaddingLeft(depth) }}

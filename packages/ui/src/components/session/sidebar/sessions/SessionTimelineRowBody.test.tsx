@@ -127,6 +127,24 @@ test('an extension mark opens no second line and rides in the first line until s
   expect(order(document.body)).toEqual(['goal', 'pr', 'marks', 'badges']);
 });
 
+test('a title mark stands right before the title on the first line, with or without a second line', async () => {
+  const titleMark = <span data-title-mark />;
+  for (const overrides of [{ titleMark }, { titleMark, branchLabel: 'main', marks: <span data-mark /> }]) {
+    await act(async () => renderRow(false, false, overrides));
+    // The mark sits in a column as wide as the second line's project mark, so both marks share one axis.
+    const column = document.querySelector('[data-title-mark]')?.parentElement;
+    expect(column?.className).toContain('size-3');
+    expect(column?.parentElement?.className).toContain('h-5');
+    expect(column?.nextElementSibling?.textContent).toBe(title);
+    // The title starts after the column, so its hover fade moves in by the column and the gap.
+    expect(column?.nextElementSibling?.className).toContain('[--oc-actions-inset:1rem]');
+    expect(document.querySelectorAll('[data-title-mark]')).toHaveLength(1);
+  }
+  // A title mark alone opens no second line.
+  await act(async () => renderRow(false, false, { titleMark }));
+  expect(document.querySelector('.h-4')).toBeNull();
+});
+
 test('a branch name opens its line without an icon, and the chevron sits over it on hover', async () => {
   const toggle = <button data-toggle>Expand</button>;
   for (const withProject of [false, true]) {

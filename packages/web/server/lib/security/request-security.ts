@@ -1,4 +1,7 @@
+import type http from 'node:http';
 import { sessionCookieNameForRequest } from '../ui-auth/session-cookie.js';
+import { readAdvertisedLanUrl } from './bind-host.js';
+import { guardServerHosts } from './host-guard.js';
 import type { Socket } from 'node:net';
 import type { Duplex } from 'node:stream';
 
@@ -54,7 +57,7 @@ export const buildFrameAncestorsPolicy = ({ allowLocalDevOrigins = false, extra 
 
 const CLIENT_CORS_ORIGINS = ['openchamber-ui://app', 'capacitor://localhost', 'http://localhost', 'https://localhost'];
 const HEADER_REFLECTING_ORIGINS = new Set(['openchamber-ui://app']);
-const CLIENT_CORS_ALLOW_HEADERS = 'Content-Type,Authorization,Accept,X-Requested-With,Cache-Control,X-OpenCode-Directory,X-OpenCode-Directory-Encoding,Ngrok-Skip-Browser-Warning,CF-Access-Client-Id,CF-Access-Client-Secret,X-OpenChamber-Surface,X-OpenChamber-Provider,X-OpenChamber-Model,X-OpenChamber-Part-Shells';
+const CLIENT_CORS_ALLOW_HEADERS = 'Content-Type,Authorization,Accept,X-Requested-With,Cache-Control,X-OpenCode-Directory,X-OpenCode-Directory-Encoding,Ngrok-Skip-Browser-Warning,CF-Access-Client-Id,CF-Access-Client-Secret,X-OpenChamber-Surface,X-OpenChamber-Provider,X-OpenChamber-Model,X-OpenChamber-Part-Shells,X-OpenChamber-Roots-Only';
 // external: https://www.rfc-editor.org/rfc/rfc9110#section-5.6.2 field names are tokens; list separators allow only space or tab around the comma.
 const HTTP_TOKEN = /^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/;
 
@@ -81,7 +84,7 @@ export const resolveClientCorsHeaders = (
     'Access-Control-Allow-Credentials': 'true',
     'Access-Control-Allow-Methods': 'GET,POST,PUT,PATCH,DELETE,OPTIONS',
     'Access-Control-Allow-Headers': reflected ?? CLIENT_CORS_ALLOW_HEADERS,
-    'Access-Control-Expose-Headers': 'x-next-cursor,x-openchamber-error',
+    'Access-Control-Expose-Headers': 'x-next-cursor,x-openchamber-error,x-file-encoding',
     // external: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Max-Age Chromium caps the preflight cache lifetime at 2 hours.
     'Access-Control-Max-Age': '7200',
     Vary: 'Origin, Access-Control-Request-Headers',
@@ -227,9 +230,19 @@ export const createRequestSecurityRuntime = (deps: RequestSecurityDependencies) 
     return candidates.origins.has(origin.origin) || candidates.hosts.has(origin.host.toLowerCase());
   };
 
+  const guardPasswordlessHosts = (server: http.Server, hasUiPassword: () => boolean) => {
+    const lanUrl = readAdvertisedLanUrl(process.env, { warn: () => undefined });
+    return guardServerHosts(server, {
+      isActive: () => !hasUiPassword(),
+      trustedHostnames: new Set(lanUrl ? [new URL(lanUrl).hostname] : []),
+      rejectUpgrade: rejectWebSocketUpgrade,
+    });
+  };
+
   return {
     getUiSessionTokenFromRequest,
     rejectWebSocketUpgrade,
     isRequestOriginAllowed,
+    guardPasswordlessHosts,
   };
 };

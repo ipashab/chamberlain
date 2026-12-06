@@ -7,6 +7,7 @@ import { getRuntimeKey } from '@/lib/runtime-switch';
 import { rebaseMovedPath, rebaseMovedPathKeys, subscribeToFilePathMoves } from '@/lib/filePathMoves';
 import { useFilesViewTabsStore } from '@/stores/useFilesViewTabsStore';
 import { getContextFileSizeLimitMessage } from '@/lib/contextFileOpenGuard';
+import { readFileDraft } from '@/lib/fileDrafts';
 import { type FileNode } from './fileViewTypes';
 import { getAncestorPaths, toComparablePath } from './fileViewPaths';
 import { isDirectoryReadError } from './fileViewEntries';
@@ -25,13 +26,13 @@ import { useRuntimeAPIs } from '@/hooks/useRuntimeAPIs';
 import { useI18n } from '@/lib/i18n';
 
 export function useFileOpening({ canvasState, closeState, diagram, draft, fileDirectory, fileDocument, fileSaving, layout, pinnedPath, scope, search, tabs, viewModes, isMobile, runtime, t, visible }: {
-  canvasState: Pick<ReturnType<typeof useFileCanvasState>, 'setCanvasDirty'>;
+  canvasState: Pick<ReturnType<typeof useFileCanvasState>, 'canvasDirty' | 'setCanvasDirty'>;
   closeState: Pick<ReturnType<typeof useFileCloseState>, 'pendingSelectFileRef' | 'setConfirmDiscardOpen' | 'skipDirtyOnceRef'>;
   diagram: Pick<ReturnType<typeof useFileDiagram>, 'diagramSavedXmlRef' | 'diagramXmlRef'>;
   draft: Pick<ReturnType<typeof useFileDraft>, 'setDraftContent'>;
   fileDirectory: Pick<ReturnType<typeof useFileDirectory>, 'loadDirectory' | 'loadedDirsRef'>;
-  fileDocument: Pick<ReturnType<typeof useFileDocument>, 'activeFileLoadIdRef' | 'editorDocumentPath' | 'fileContentRevision' | 'lastLoadedFileStatRef' | 'loadedFilePath' | 'loadedFilePathRef' | 'loadingFilePathRef' | 'missingSeenPathRef' | 'pendingPathMoveRef' | 'setContentDetectedBinary' | 'setDesktopImageSrc' | 'setDocumentPathAlias' | 'setFailedFilePath' | 'setFileContent' | 'setFileError' | 'setFileLoading' | 'setLoadedFilePath'>;
-  fileSaving: Pick<ReturnType<typeof useFileSaving>, 'applyLoadedTextContent' | 'isDirty' | 'readFile' | 'readFileStat'>;
+  fileDocument: Pick<ReturnType<typeof useFileDocument>, 'activeFileLoadIdRef' | 'editorDocumentPath' | 'fileContentRevision' | 'lastLoadedFileStatRef' | 'loadedFilePath' | 'loadedFilePathRef' | 'loadingFilePathRef' | 'missingSeenPathRef' | 'pendingPathMoveRef' | 'setContentDetectedBinary' | 'setDesktopImageSrc' | 'setDocumentPathAlias' | 'setFailedFilePath' | 'setFileContent' | 'setFileError' | 'setFileLoading' | 'setLoadedFileEncoding' | 'setLoadedFilePath'>;
+  fileSaving: Pick<ReturnType<typeof useFileSaving>, 'applyLoadedTextContent' | 'readFile' | 'readFileStat' | 'saveDraftsLeftBehind'>;
   layout: Pick<ReturnType<typeof useFileLayout>, 'setShowMobilePageContent'>;
   pinnedPath?: string | null;
   scope: Pick<ReturnType<typeof useFileScope>, 'fileScopeRef' | 'root' | 'treeActive'>;
@@ -43,13 +44,13 @@ export function useFileOpening({ canvasState, closeState, diagram, draft, fileDi
   t: ReturnType<typeof useI18n>['t'];
   visible: boolean;
 }) {
-  const { setCanvasDirty } = canvasState;
+  const { canvasDirty, setCanvasDirty } = canvasState;
   const { pendingSelectFileRef, setConfirmDiscardOpen, skipDirtyOnceRef } = closeState;
   const { diagramSavedXmlRef, diagramXmlRef } = diagram;
   const { setDraftContent } = draft;
   const { loadDirectory, loadedDirsRef } = fileDirectory;
-  const { activeFileLoadIdRef, editorDocumentPath, fileContentRevision, lastLoadedFileStatRef, loadedFilePath, loadedFilePathRef, loadingFilePathRef, missingSeenPathRef, pendingPathMoveRef, setContentDetectedBinary, setDesktopImageSrc, setDocumentPathAlias, setFailedFilePath, setFileContent, setFileError, setFileLoading, setLoadedFilePath } = fileDocument;
-  const { applyLoadedTextContent, isDirty, readFile, readFileStat } = fileSaving;
+  const { activeFileLoadIdRef, editorDocumentPath, fileContentRevision, lastLoadedFileStatRef, loadedFilePath, loadedFilePathRef, loadingFilePathRef, missingSeenPathRef, pendingPathMoveRef, setContentDetectedBinary, setDesktopImageSrc, setDocumentPathAlias, setFailedFilePath, setFileContent, setFileError, setFileLoading, setLoadedFileEncoding, setLoadedFilePath } = fileDocument;
+  const { applyLoadedTextContent, readFile, readFileStat, saveDraftsLeftBehind } = fileSaving;
   const { setShowMobilePageContent } = layout;
   const { fileScopeRef, root, treeActive } = scope;
   const { searchQuery, setSearchQuery } = search;
@@ -73,6 +74,7 @@ export function useFileOpening({ canvasState, closeState, diagram, draft, fileDi
       return activeFileLoadIdRef.current === loadId && currentPath === node.path;
     };
 
+    saveDraftsLeftBehind(node.path);
     pendingPathMoveRef.current = null;
     setDocumentPathAlias(null);
     setFileError(null);
@@ -81,6 +83,7 @@ export function useFileOpening({ canvasState, closeState, diagram, draft, fileDi
     setDesktopImageSrc('');
     setLoadedFilePath(null);
     setContentDetectedBinary(false);
+    setLoadedFileEncoding(undefined);
     setFileLoading(true);
 
     const selectedIsImage = isImageFile(node.path);
@@ -145,7 +148,7 @@ export function useFileOpening({ canvasState, closeState, diagram, draft, fileDi
     }
 
     await readFile(node.path)
-      .then(async (content) => {
+      .then(async ({ content, encoding }) => {
         await whenLayoutSettled();
         if (!isCurrentLoad()) {
           return;
@@ -158,6 +161,11 @@ export function useFileOpening({ canvasState, closeState, diagram, draft, fileDi
           return;
         }
         const editorContent = applyLoadedTextContent(content);
+        setLoadedFileEncoding(encoding);
+        const kept = readFileDraft(node.path);
+        if (kept) {
+          setDraftContent(kept.draft);
+        }
         const hasOwnPreviewMode = isMarkdownFile(node.path) || isHtmlFile(node.path)
           || isJsonFile(node.path) || isDrawioFile(node.path) || isSvgFile(node.path)
           || isMermaidFile(node.path) || isDelimitedTableFile(node.path)
@@ -220,7 +228,7 @@ export function useFileOpening({ canvasState, closeState, diagram, draft, fileDi
           setFileLoading(false);
         }
       });
-  }, [applyLoadedTextContent, expandPaths, isMobile, loadDirectory, pinnedPath, readFile, readFileStat, root, runtime.isDesktop, searchQuery, setSelectedPath, t]);
+  }, [applyLoadedTextContent, expandPaths, isMobile, loadDirectory, pinnedPath, readFile, readFileStat, root, runtime.isDesktop, saveDraftsLeftBehind, searchQuery, setSelectedPath, t]);
 
   const ensurePathVisible = React.useCallback(async (targetPath: string, includeTarget: boolean) => {
     if (!visible || !root) {
@@ -255,7 +263,7 @@ export function useFileOpening({ canvasState, closeState, diagram, draft, fileDi
   const handleSelectFile = React.useCallback(async (node: FileNode) => {
     if (skipDirtyOnceRef.current) {
       skipDirtyOnceRef.current = false;
-    } else if (isDirty) {
+    } else if (canvasDirty) {
       setConfirmDiscardOpen(true);
       pendingSelectFileRef.current = node;
       return;
@@ -277,7 +285,7 @@ export function useFileOpening({ canvasState, closeState, diagram, draft, fileDi
     if (isMobile) {
       setShowMobilePageContent(true);
     }
-  }, [ensurePathVisible, isDirty, isMobile, root, setSelectedPath]);
+  }, [canvasDirty, ensurePathVisible, isMobile, root, setSelectedPath]);
 
   React.useEffect(() => {
     if (!selectedFile?.path) {

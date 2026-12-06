@@ -36,6 +36,7 @@ import { MovablePane } from './MovablePane';
 import { SidebarFilesTree } from './SidebarFilesTree';
 import { closeZoneOnEscape } from './zoneEscape';
 import { usePaneHostsStore } from './regionHosts';
+import { guestPaneVisibility } from './guestPaneVisibility';
 import { PauseClock } from '@/components/ui/pause-clock';
 import { useDebuggerSurfaceReveal } from '@/lib/debugger/useDebuggerSurfaceReveal';
 
@@ -55,6 +56,7 @@ type PanelBrowserTab = {
   id: string;
   targetPath: string | null;
   ownerSessionId: string | null;
+  usesUserLogins: boolean;
 };
 
 /** One browser tab across projects: the same id in another project is another tab. */
@@ -207,8 +209,9 @@ const RegionPane: React.FC<{
   visible: boolean;
   directoryKey: string;
   className?: string;
+  inert?: boolean;
   children: React.ReactNode;
-}> = ({ hostKey, visible, directoryKey, className, children }) => {
+}> = ({ hostKey, visible, directoryKey, className, inert, children }) => {
   const closeLayoutRegion = useUIStore((state) => state.closeLayoutRegion);
   const handleKeyDownCapture = React.useCallback((event: React.KeyboardEvent<HTMLElement>) => {
     closeZoneOnEscape(event, visible, () => {
@@ -217,7 +220,7 @@ const RegionPane: React.FC<{
   }, [closeLayoutRegion, directoryKey, hostKey, visible]);
   return (
     <MovablePane hostKey={hostKey}>
-      <div className={className} onKeyDownCapture={handleKeyDownCapture}>
+      <div className={className} inert={inert} onKeyDownCapture={handleKeyDownCapture}>
         {children}
       </div>
     </MovablePane>
@@ -442,10 +445,10 @@ export const ContextSurfacePanes: React.FC = () => {
   // a screenshot of it. The tab appears in the strip of the calling session's
   // project, which is not always the project on screen, and belongs to that
   // session.
-  React.useEffect(() => registerBrowserOpener((url, context) => {
+  React.useEffect(() => registerBrowserOpener((url, context, options) => {
     const directory = context.directory ? normalizeContextPanelDirectoryKey(context.directory) : directoryKey;
     if (!directory) return null;
-    const tabId = openAgentBrowserTab(directory, url, context.sessionId);
+    const tabId = openAgentBrowserTab(directory, url, context.sessionId, options);
     if (tabId) wakeBrowserTab(directory, tabId);
     return tabId;
   }), [directoryKey, openAgentBrowserTab, wakeBrowserTab]);
@@ -594,7 +597,7 @@ export const ContextSurfacePanes: React.FC = () => {
         const isLoaded = (isShownDirectory && tab.id === visibleBrowserTabId)
           || (isUserTab ? liveUserTabs.has(key) : recent.has(key));
         if (!isLoaded && !isShownDirectory && isUserTab) continue;
-        const entry = { directory, id: tab.id, targetPath: tab.targetPath, ownerSessionId: tab.ownerSessionId };
+        const entry = { directory, id: tab.id, targetPath: tab.targetPath, ownerSessionId: tab.ownerSessionId, usesUserLogins: tab.usesUserLogins === true };
         (isLoaded ? loaded : sleeping).push(entry);
       }
     }
@@ -725,12 +728,13 @@ export const ContextSurfacePanes: React.FC = () => {
                   // An agent tab runs in the agent's own browser profile unless it shares
                   // the user's logins, so it is keyed apart from the user's tab of the
                   // same directory.
-                  key={tab.ownerSessionId !== null && !agentBrowserSharesLogins ? `${siteDirectory}\u0000agent` : siteDirectory}
+                  key={tab.ownerSessionId !== null && !tab.usesUserLogins && !agentBrowserSharesLogins ? `${siteDirectory}\u0000agent` : siteDirectory}
                   initialUrl={tab.targetPath ?? ''}
                   directory={tab.directory}
                   siteDirectory={siteDirectory}
                   tabID={tab.id}
                   ownerSessionId={tab.ownerSessionId}
+                  usesUserLogins={tab.usesUserLogins}
                   visible={shown}
                 />
               )}
@@ -856,13 +860,15 @@ export const ContextSurfacePanes: React.FC = () => {
         const shown = shownInRegion(tab.id);
         const surfaceMounted = shown;
         if (sharedSurface && !docking && !surfaceMounted) return null;
+        const paneVisibility = guestPaneVisibility(shown);
         return (
           <RegionPane
             key={tab.id}
             hostKey={leafOfTab(tab.id)?.id ?? null}
             visible={shown}
             directoryKey={directoryKey}
-            className={cn('absolute inset-0', shown ? 'block' : 'hidden')}
+            className={cn('absolute inset-0', paneVisibility.className)}
+            inert={paneVisibility.inert}
           >
             <React.Suspense fallback={null}>
               <GuestPanelContent mode={tab.mode} sharedSurface={sharedSurface} docking={docking ?? null} surfaceMounted={surfaceMounted} panelOpen={shown} />

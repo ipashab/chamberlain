@@ -2,6 +2,7 @@
 import type { ContextPartMetadata } from "@/lib/messages/contextParts"
 import { readEffortRevision, rememberEffort } from "@/lib/modelEfforts"
 import { draftSessionMetadata } from "./draft-session-metadata"
+import { promptParts } from "./lead-return"
 import { create } from "zustand"
 import { type Metadata, type Part, type Session, type TextPart } from "@/lib/opencode/model"
 import type { AttachedFile, SessionWorktreeAttachment } from "@/stores/types/sessionTypes"
@@ -149,7 +150,7 @@ export function resolveGoalObjective(content: string, directory: string | null |
 }
 
 
-export async function routeMessage(params: Pick<SendMessageOptions, "isCurrentRuntime"> & {
+export async function routeMessage(params: Pick<SendMessageOptions, "isCurrentRuntime" | "keepSessionModel" | "keepSessionAgent" | "shownModelFallback"> & {
   runtimeKey?: string
   sessionId: string
   directory?: string | null
@@ -159,7 +160,6 @@ export async function routeMessage(params: Pick<SendMessageOptions, "isCurrentRu
   agent?: string
   agentMentionName?: string
   variant?: string | null
-  keepSessionModel?: boolean; keepSessionAgent?: boolean
   inputMode?: "normal" | "shell"
   files?: Array<{ type: "file"; mime: string; url: string; filename: string }>
   additionalParts?: Array<{ text: string; synthetic?: boolean; metadata?: ContextPartMetadata; files?: Array<{ type: "file"; mime: string; url: string; filename: string }> }>
@@ -450,7 +450,6 @@ export type SessionUIState = {
   getLastUserChoice: (sessionId: string) => { agent?: string; providerID?: string; modelID?: string; variant?: string } | null
   getCurrentAgent: (sessionId: string) => string | undefined
   debugSessionMessages: (sessionId: string) => Promise<void>
-  pollForTokenUpdates: () => void
   setSessionDirectory: (sessionId: string, directory: string | null) => void
   adoptAuthoritativeSessionDirectory: (sessionId?: string) => void
 }
@@ -601,7 +600,7 @@ const resolveDraftConfigDirectory = (
   project: { path?: string | null } | null | undefined,
 ): string | null => normalizePath(draft.directoryOverride ?? null)
   ?? normalizePath(project?.path ?? null)
-  ?? (draft.target === "chat" ? getChatsRoot() : null)
+  ?? (draft.target === "chat" ? normalizePath(draft.preparedChatDirectory ?? null) ?? getChatsRoot() : null)
 
 const applyDraftTargetSelectionDefaults = (
   draft: NewSessionDraftState,
@@ -1226,7 +1225,7 @@ export const useSessionUIStore = create<SessionUIState>()((set, get) => ({
         void (async () => {
           const destination = directory ?? resolveGlobalSessionDirectory(await opencodeClient.getSession(id))
           if (!destination || !stillSelected()) return
-          const admitted = await admitSession(id, destination, true)
+          const admitted = await admitSession(id, destination, true, stillSelected)
           if (!admitted || !stillSelected()) return
           get().setCurrentSession(id, admitted, options)
         })().catch((error) => console.warn('[session-admission] Could not open the session:', error))
@@ -2071,6 +2070,7 @@ export const useSessionUIStore = create<SessionUIState>()((set, get) => ({
         agentMentionName,
         variant,
         keepSessionModel: keep.model, keepSessionAgent: keep.agent,
+        shownModelFallback: options?.shownModelFallback,
         inputMode,
         files,
         appendSubmissions,
@@ -2080,17 +2080,7 @@ export const useSessionUIStore = create<SessionUIState>()((set, get) => ({
         ready: knowledgeSync,
         beforeSend: options?.progress?.requestLeaving,
         onMessageMinted: options?.progress?.messageMinted,
-        additionalParts: additionalParts?.map((p) => ({
-          text: p.text,
-          synthetic: p.synthetic,
-          metadata: p.metadata,
-          files: p.attachments?.map((a) => ({
-            type: "file" as const,
-            mime: a.mimeType,
-            url: a.dataUrl,
-            filename: attachmentWireName(a),
-          })),
-        })),
+        additionalParts: promptParts(additionalParts, inputMode === "shell" ? null : targetSessionId, currentSessionDirectory, Date.now()),
       }).catch((error) => {
         const selection = useSelectionStore.getState()
         if (carriedPick && selection.getSessionAgentPick(carriedPick.sessionId) === null
@@ -2380,10 +2370,6 @@ export const useSessionUIStore = create<SessionUIState>()((set, get) => ({
         tokens: m.role === "assistant" ? m.tokens : undefined,
       })),
     })
-  },
-
-  pollForTokenUpdates: () => {
-    // Handled by sync system's SSE stream
   },
 
   adoptAuthoritativeSessionDirectory: (sessionId) => {

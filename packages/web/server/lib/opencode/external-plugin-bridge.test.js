@@ -12,6 +12,7 @@ import {
   isBridgePluginLoaded,
   registerExternalPluginBridgeRoutes,
 } from './external-plugin-bridge.js';
+import { CONFIG_READ_ONLY } from './config-files.js';
 import { canonicalPluginPath } from './plugin-paths.js';
 
 const tempDirs = [];
@@ -47,6 +48,9 @@ const createMockPluginContext = (initialTools = []) => {
   let toolReloads = 0;
   let agentReloads = 0;
   let sessionPermissions = [];
+  let sessionParentID;
+  let sessionMetadata;
+  let permissionHook = null;
 
   const runToolTransform = () => {
     const added = {};
@@ -90,8 +94,15 @@ const createMockPluginContext = (initialTools = []) => {
         (requestHooks[name] ??= []).push(fn);
         if (name === 'title') titleHook = fn;
       },
-      get: async () => ({ permissions: sessionPermissions }),
+      get: async () => {
+        const session = { permissions: sessionPermissions, metadata: sessionMetadata };
+        if (sessionParentID) session.parentID = sessionParentID;
+        return session;
+      },
       context: async () => [],
+    },
+    permission: {
+      hook: async (name, fn) => { if (name === 'evaluate') permissionHook = fn; },
     },
     event: {
       subscribe: () => (async function* () {})(),
@@ -128,6 +139,9 @@ const createMockPluginContext = (initialTools = []) => {
       return draft;
     },
     setSessionPermissions: (rules) => { sessionPermissions = rules; },
+    setSessionParentID: (id) => { sessionParentID = id; },
+    setSessionMetadata: (metadata) => { sessionMetadata = metadata; },
+    getPermissionHook: () => permissionHook,
     getReloadCounts: () => ({ toolReloads, agentReloads }),
   };
 };
@@ -394,6 +408,42 @@ describe('external-plugin-bridge', () => {
     });
   });
 
+  it('asks the plugin in the project when the global config does not list it, and names a read-only global config', async () => {
+    const dataDir = await createTempDir('oc-ext-plugins-dir-');
+    const runtime = createExternalPluginBridgeRuntime({
+      fsPromises: fs,
+      path,
+      dataDir,
+      readSettings: () => ({ agentControlToolEnabled: true }),
+      ensureCredentials: () => ({ url: 'http://127.0.0.1:41234/api/openchamber/agent-tool', token: 'tok' }),
+      isExternalLocal: () => true,
+    });
+    await runtime.syncBridge();
+    const app = express();
+    registerExternalPluginBridgeRoutes(app, {
+      getBridge: () => runtime,
+      getDelivery: () => 'none',
+      isLoadedIn: async () => true,
+      waitForRemoval: async () => {},
+      readGlobalEntries: () => ({ path: '/home/me/.config/opencode/opencode.json', targets: [] }),
+      addGlobalEntry: () => {
+        throw Object.assign(new Error('read-only'), { code: CONFIG_READ_ONLY, path: '/home/me/.config/opencode/opencode.json' });
+      },
+      removeGlobalEntry: () => {
+        throw Object.assign(new Error('read-only'), { code: CONFIG_READ_ONLY, path: '/home/me/.config/opencode/opencode.json' });
+      },
+    });
+
+    // Loaded from OpenCode's plugins/ folder: no global entry, and the plugin still answers for the project.
+    const inProject = await request(app).get('/api/config/external-opencode-plugin').query({ directory: '/work/app' }).expect(200);
+    expect(inProject.body).toMatchObject({ inGlobalConfig: false, bridgeActive: true, loadedInDirectory: true });
+
+    const refused = { error: 'config-read-only', path: '/home/me/.config/opencode/opencode.json' };
+    expect((await request(app).post('/api/config/external-opencode-plugin/global-config').expect(409)).body).toEqual(refused);
+    expect((await request(app).delete('/api/config/external-opencode-plugin/global-config').expect(409)).body).toEqual(refused);
+    await runtime.cleanupBridge();
+  });
+
   it('prevents an in-flight sync from recreating the bridge file after cleanup', async () => {
     const dataDir = await createTempDir('oc-ext-shutdown-race-');
     let releaseSettings;
@@ -478,6 +528,61 @@ describe('external-plugin-bridge', () => {
     }
   });
 
+  it('applies the session permission mode, asking the safety net through the bridge and asking the user while OpenChamber is away', async () => {
+    const dataDir = await createTempDir('oc-ext-permission-hook-');
+    const runtime = createExternalPluginBridgeRuntime({
+      fsPromises: fs,
+      path,
+      dataDir,
+      readSettings: () => ({}),
+      ensureCredentials: () => ({ url: 'http://127.0.0.1:41234/api/openchamber/agent-tool', token: 'tok' }),
+      isExternalLocal: () => true,
+    });
+    const pluginDir = await runtime.materializePlugin();
+    const mod = await import(`${path.join(pluginDir, 'index.js')}?t=${Date.now()}`);
+    const mock = createMockPluginContext();
+    const cleanup = await mod.default.setup(mock.ctx);
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ effect: 'ask', message: 'Held by safety net' })));
+    vi.stubGlobal('fetch', fetchMock);
+    try {
+      const evaluate = mock.getPermissionHook();
+      const event = (effect) => ({ sessionID: 'ses_1', action: 'shell', resources: ['rm -rf build'], effect });
+      mock.setSessionMetadata({ permissions: { mode: 'auto' } });
+      const away = event('ask');
+      await evaluate(away);
+      expect(away.effect).toBe('allow');
+      mock.setSessionMetadata({ permissions: { mode: 'safety' } });
+      const unchecked = event('allow');
+      await evaluate(unchecked);
+      expect(unchecked.effect).toBe('ask');
+      expect(fetchMock).not.toHaveBeenCalled();
+
+      await runtime.syncBridge();
+      mock.setSessionMetadata({ permissions: { mode: 'auto' } });
+      const auto = event('ask');
+      await evaluate(auto);
+      expect(auto.effect).toBe('allow');
+
+      mock.setSessionMetadata({ permissions: { mode: 'safety' } });
+      const safety = event('allow');
+      await evaluate(safety);
+      expect(safety).toMatchObject({ effect: 'ask', message: 'Held by safety net' });
+      expect(fetchMock.mock.calls[0][0]).toBe('http://127.0.0.1:41234/api/openchamber/permission-evaluate');
+      expect(fetchMock.mock.calls[0][1].headers.authorization).toBe('Bearer tok');
+
+      // In an OpenCode OpenChamber started, the managed plugin applies the mode and this one stays out.
+      process.env.OPENCHAMBER_AGENT_TOOL_URL = 'http://127.0.0.1:1/api/openchamber/agent-tool';
+      mock.setSessionMetadata({ permissions: { mode: 'auto' } });
+      const managed = event('ask');
+      await evaluate(managed);
+      expect(managed.effect).toBe('ask');
+    } finally {
+      vi.unstubAllGlobals();
+      await cleanup?.();
+      await runtime.cleanupBridge();
+    }
+  });
+
   it('hides openchamber_workflow_answer from ordinary sessions while allowing workflow schema sessions', async () => {
     const dataDir = await createTempDir('oc-ext-workflow-answer-');
     const runtime = createExternalPluginBridgeRuntime({
@@ -502,9 +607,22 @@ describe('external-plugin-bridge', () => {
       expect(ordinaryDraft.tools).toHaveProperty('openchamber_workflow');
 
       mock.setSessionPermissions([{ action: 'openchamber_workflow_answer', resource: '*', effect: 'allow' }]);
-      const workflowDraft = { sessionID: 'ses_workflow', messages: [], tools: { openchamber_workflow_answer: { description: 'x' } } };
+      const workflowDraft = { sessionID: 'ses_workflow', messages: [], tools: { openchamber_workflow_answer: { description: 'x' }, openchamber_report: { description: 'z' } } };
       await contextHook(workflowDraft);
       expect(workflowDraft.tools).toHaveProperty('openchamber_workflow_answer');
+      expect(workflowDraft.tools).not.toHaveProperty('openchamber_report');
+
+      // The report tool shows only in a session another agent runs.
+      mock.setSessionPermissions([{ action: 'openchamber_report', resource: '*', effect: 'allow' }]);
+      const childDraft = { sessionID: 'ses_child', messages: [], tools: { openchamber_report: { description: 'z' }, openchamber_workflow_answer: { description: 'x' } } };
+      await contextHook(childDraft);
+      expect(Object.keys(childDraft.tools)).toEqual(['openchamber_report']);
+
+      // A subagent of that session inherits its allow rule but reports to it, not here.
+      mock.setSessionParentID('ses_child');
+      const subagentDraft = { sessionID: 'ses_sub', messages: [], tools: { openchamber_report: { description: 'z' } } };
+      await contextHook(subagentDraft);
+      expect(subagentDraft.tools).not.toHaveProperty('openchamber_report');
     } finally {
       await cleanup?.();
     }

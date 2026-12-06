@@ -18,6 +18,7 @@ export type LimitFailoverAnnouncement = {
   providerId: string;
   fromAccount: string | null;
   toAccount: string;
+  borrowed: boolean;
 } | {
   kind: 'model';
   sessionId: string;
@@ -39,7 +40,7 @@ export type LimitFailoverAnnouncement = {
 export type LimitFailoverDecision =
   | { action: 'none' }
   | { action: 'retry' }
-  | { action: 'activate-credential'; credentialID: string; ticket?: string }
+  | { action: 'use-credential'; credentialID: string; resetAt: number; ticket: string }
   | { action: 'switch-model'; model: FailoverModel; ticket: string };
 
 export interface LimitFailoverDependencies {
@@ -72,7 +73,8 @@ interface FailoverEpisode {
 interface SwitchTicket {
   sessionID: string;
   credentialID: string | null;
-  announcement: LimitFailoverAnnouncement;
+  announcement: LimitFailoverAnnouncement | null;
+  release: () => void;
 }
 
 interface FailoverReturnProbe {
@@ -81,12 +83,13 @@ interface FailoverReturnProbe {
   modelID: string;
 }
 
-const settleSchema = z.object({ ticket: z.string().min(1), applied: z.boolean() });
+const settleSchema = z.object({ ticket: z.string().min(1), applied: z.boolean(), borrowed: z.boolean().default(false) });
 
 const PLUGIN_ID = 'openchamber-limit-failover';
 const ROUTE = '/api/openchamber/limit-failover';
 
 const SWITCH_GRACE_MS = 60_000;
+const ACCOUNT_LEASE_MS = 20_000;
 
 const PLUGIN_PACKAGE_JSON = `${JSON.stringify({
   name: PLUGIN_ID,
@@ -97,6 +100,12 @@ const PLUGIN_PACKAGE_JSON = `${JSON.stringify({
 }, null, 2)}\n`;
 
 export const LIMIT_FAILOVER_PLUGIN_HELPERS = `const LIMIT_FAILOVER_ROUTE = ${JSON.stringify(ROUTE)}
+const ACCOUNT_LEASE_MS = ${ACCOUNT_LEASE_MS}
+// Accounts of the OpenCode Console: its providers reach one gateway over HTTP with the account's secret in a header.
+const CONSOLE_INTEGRATION_ID = "opencode"
+const GO_PROVIDER_ID = "opencode-go"
+const CONSOLE_DEFAULT_SERVER = "https://opencode.ai/console"
+const CONSOLE_RETIRED_SERVER = "https://console.opencode.ai"
 
 // Location-scoped reads answer { location, data }.
 const failoverAccounts = async (ctx, providerID) => {
@@ -104,35 +113,92 @@ const failoverAccounts = async (ctx, providerID) => {
   const integrationID = provider?.integrationID ?? providerID
   const integration = (await ctx.integration.get({ integrationID }).catch(() => undefined))?.data
   const active = await ctx.integration.connection.active(integrationID).catch(() => undefined)
+  // Go keys saved before a Console account took Go over stay under Go's own integration, and open the same gateway.
+  const strandedGoKeys = integrationID === CONSOLE_INTEGRATION_ID && providerID === GO_PROVIDER_ID
+    ? (await ctx.integration.get({ integrationID: GO_PROVIDER_ID }).catch(() => undefined))?.data?.connections ?? []
+    : []
+  const connections = [...(integration?.connections ?? []), ...strandedGoKeys].filter((connection) => connection.type === "credential")
   return {
-    credentials: (integration?.connections ?? [])
-      .filter((connection) => connection.type === "credential")
-      .map((connection) => ({ id: connection.id, label: connection.label })),
+    integrationID,
+    active,
+    connections,
+    credentials: connections.map((connection) => ({ id: connection.id, label: connection.label })),
     activeCredentialID: active?.type === "credential" ? active.id : undefined,
   }
 }
 
-const failoverSettle = (target, ticket, applied) => ticket
+// A borrowed account lasts until the active account's limit resets, or until the user makes another one active.
+const borrowedAccount = (borrowedAccounts, providerID, activeCredentialID) => {
+  const borrowed = borrowedAccounts.get(providerID)
+  if (borrowed && borrowed.primaryID === activeCredentialID && borrowed.until > Date.now()) return borrowed
+  borrowedAccounts.delete(providerID)
+  return undefined
+}
+
+// The Console a credential belongs to, as OpenCode's console-access.ts reads it.
+const consoleServer = (value) => {
+  const server = typeof value.metadata?.server === "string" ? value.metadata.server : CONSOLE_DEFAULT_SERVER
+  return server === CONSOLE_RETIRED_SERVER || server.startsWith(CONSOLE_RETIRED_SERVER + "/")
+    ? CONSOLE_DEFAULT_SERVER + server.slice(CONSOLE_RETIRED_SERVER.length)
+    : server
+}
+
+// What a request needs to go out as the borrowed account: each account's secret, and proof that both belong to
+// one Console, so a secret never reaches a server its account did not sign in to.
+const borrowedSecrets = async (ctx, accounts, credentialID) => {
+  const resolve = (connection) => connection && ctx.integration.connection.resolve(connection).catch(() => undefined)
+  const [from, to] = await Promise.all([
+    resolve(accounts.active),
+    resolve(accounts.connections.find((connection) => connection.id === credentialID)),
+  ])
+  const secret = (value) => (value?.type === "key" ? value.key : value?.type === "oauth" ? value.access : undefined)
+  if (!secret(from) || !secret(to) || consoleServer(from) !== consoleServer(to)) return undefined
+  return { from: secret(from), to: secret(to) }
+}
+
+// OpenCode builds every request with the active account. This puts the borrowed account's secret where the
+// active one's stands in the headers, so the active account never changes.
+const borrowCredentials = async (ctx, borrowedAccounts, event) => {
+  const providerID = event.model.providerID
+  if (!borrowedAccounts.has(providerID)) return
+  const accounts = await failoverAccounts(ctx, providerID)
+  const borrowed = borrowedAccount(borrowedAccounts, providerID, accounts.activeCredentialID)
+  const secrets = borrowed && await borrowedSecrets(ctx, accounts, borrowed.credentialID)
+  if (!secrets) return
+  for (const [name, value] of [...event.request.headers]) {
+    if (value.includes(secrets.from)) event.request.headers.set(name, value.replaceAll(secrets.from, secrets.to))
+  }
+}
+
+const failoverSettle = (target, ticket, applied, borrowed = false) => ticket
   ? fetch(target.url + "/settle", {
       method: "POST",
       headers: { "content-type": "application/json", authorization: "Bearer " + target.token },
-      body: JSON.stringify({ ticket, applied }),
+      body: JSON.stringify({ ticket, applied, borrowed }),
       signal: AbortSignal.timeout(10_000),
     }).catch(() => undefined)
   : undefined
 `;
 
-export const createLimitFailoverSetupCode = ({ callbackExpr }: { callbackExpr: string }) => `    // Every failed request is reported; the server decides which ones act on.
+export const createLimitFailoverSetupCode = ({ callbackExpr }: { callbackExpr: string }) => `    // Provider id -> { primaryID, credentialID, until }: the account requests borrow while the active one waits
+    // out its limit. Kept with the hooks of this plugin instance, so a reloaded plugin starts without either.
+    const borrowedAccounts = new Map()
+    const borrowingProviders = new Set()
+    // Every failed request is reported; the server decides which ones act on.
     await ctx.session.hook("retry", async (event) => {
       const target = (${callbackExpr})
       if (!target) return
       try {
+        const sentAt = Date.now()
+        const providerID = event.model.providerID
+        const accounts = await failoverAccounts(ctx, providerID)
+        const borrowed = borrowedAccount(borrowedAccounts, providerID, accounts.activeCredentialID)
         const response = await fetch(target.url, {
           method: "POST",
           headers: { "content-type": "application/json", authorization: "Bearer " + target.token },
           body: JSON.stringify({
             sessionID: event.sessionID,
-            providerID: event.model.providerID,
+            providerID,
             modelID: event.model.id,
             error: {
               type: event.error.type,
@@ -141,7 +207,9 @@ export const createLimitFailoverSetupCode = ({ callbackExpr }: { callbackExpr: s
               retryAfterMs: event.error.retryAfterMs,
             },
             proposed: event.decision,
-            ...(await failoverAccounts(ctx, event.model.providerID)),
+            credentials: accounts.credentials,
+            // The account the failed request went out with.
+            activeCredentialID: borrowed?.credentialID ?? accounts.activeCredentialID,
           }),
           signal: AbortSignal.timeout(10_000),
         })
@@ -151,10 +219,33 @@ export const createLimitFailoverSetupCode = ({ callbackExpr }: { callbackExpr: s
           event.decision = { retry: true, delay: 0 }
           return
         }
-        if (answer.action !== "activate-credential" && answer.action !== "switch-model") return
-        // The server announces a switch only once it happened, so it hears the outcome either way.
+        if (answer.action !== "use-credential" && answer.action !== "switch-model") return
+        // The server announces a move only once it happened, and holds account
+        // writes until it hears the outcome, so it hears it either way.
+        // A Console account is borrowed; any other is made active, under the server's hold on account writes.
+        const borrows = answer.action === "use-credential" && accounts.integrationID === CONSOLE_INTEGRATION_ID
         try {
-          if (answer.action === "activate-credential") {
+          // An account another writer made active after the report is fresh: retry on it instead.
+          const current = await failoverAccounts(ctx, providerID)
+          if (current.activeCredentialID !== accounts.activeCredentialID) {
+            await failoverSettle(target, answer.ticket, false)
+            event.decision = { retry: true, delay: 0 }
+            return
+          }
+          if (borrows) {
+            if (!await borrowedSecrets(ctx, accounts, answer.credentialID)) throw new Error("account cannot be borrowed")
+            if (!borrowingProviders.has(providerID)) {
+              await ctx.session.hook("http.request", (request) => borrowCredentials(ctx, borrowedAccounts, request), { providerID })
+              borrowingProviders.add(providerID)
+            }
+            borrowedAccounts.set(providerID, {
+              primaryID: accounts.activeCredentialID,
+              credentialID: answer.credentialID,
+              until: borrowed?.until ?? answer.resetAt,
+            })
+          } else if (answer.action === "use-credential") {
+            // Half the lease is left for the write itself, which the lease must outlast.
+            if (Date.now() - sentAt >= ACCOUNT_LEASE_MS / 2) throw new Error("account lease running out")
             await ctx.credential.activate({ credentialID: answer.credentialID })
           } else {
             await ctx.session.switchModel({ sessionID: event.sessionID, model: answer.model })
@@ -164,7 +255,7 @@ export const createLimitFailoverSetupCode = ({ callbackExpr }: { callbackExpr: s
           return
         }
         event.decision = { retry: true, delay: 0 }
-        await failoverSettle(target, answer.ticket, true)
+        await failoverSettle(target, answer.ticket, true, borrows)
       } catch {
         // OpenCode's own decision stands when the server cannot be reached.
       }
@@ -233,9 +324,28 @@ export const createLimitFailoverRuntime = ({
   /** Session id -> the failover episode: when the session fell forward, and the model it came from. */
   const fallbackSince = new Map<string, FailoverEpisode>();
 
-  const openTicket = (at: number, ticket: SwitchTicket) => {
+  let accountQueue: Promise<unknown> = Promise.resolve();
+  const inAccountQueue = <Result>(run: () => Promise<Result>, holdAfter: (result: Result) => Promise<void> | undefined = () => undefined) => {
+    const result = accountQueue.then(run);
+    accountQueue = result.then(holdAfter).catch(() => {});
+    return result;
+  };
+
+  const leases = new Map<string, Promise<void>>();
+  const openTicket = (at: number, ticket: Omit<SwitchTicket, 'release'>) => {
     const id = randomUUID();
-    tickets.set(id, { ...ticket, openedAt: at });
+    let release = () => {};
+    const held = new Promise<void>((resolve) => {
+      release = () => {
+        clearTimeout(timer);
+        leases.delete(id);
+        resolve();
+      };
+      const timer = setTimeout(release, ACCOUNT_LEASE_MS);
+      timer.unref?.();
+    });
+    leases.set(id, held);
+    tickets.set(id, { ...ticket, release, openedAt: at });
     return id;
   };
 
@@ -247,7 +357,9 @@ export const createLimitFailoverRuntime = ({
       if (when <= at - SWITCH_GRACE_MS) settledAt.delete(key);
     }
     for (const [id, ticket] of tickets) {
-      if (ticket.openedAt <= at - SWITCH_GRACE_MS) tickets.delete(id);
+      if (ticket.openedAt > at - SWITCH_GRACE_MS) continue;
+      ticket.release();
+      tickets.delete(id);
     }
     for (const [key, until] of exhaustedModels) {
       if (until <= at) exhaustedModels.delete(key);
@@ -257,20 +369,12 @@ export const createLimitFailoverRuntime = ({
     }
   };
 
-  const isModelExhausted = (sessionID: string, model: FailoverModel, at: number) => {
-    const key = `${sessionID}:${model.providerID}/${model.id}`;
-    const until = exhaustedModels.get(key);
-    if (until === undefined) return false;
-    if (until > at) return true;
-    exhaustedModels.delete(key);
-    return false;
-  };
-
-  const materializePlugin = async () => {
-    await fsPromises.mkdir(pluginDirectory, { recursive: true });
-    await fsPromises.writeFile(path.join(pluginDirectory, 'package.json'), PLUGIN_PACKAGE_JSON, { mode: 0o600 });
-    await fsPromises.writeFile(path.join(pluginDirectory, 'index.js'), PLUGIN_SOURCE, { mode: 0o600 });
-    return pluginDirectory;
+  const materializePlugin = async (targetDir = instanceDir) => {
+    const directory = path.join(targetDir, 'limit-failover', PLUGIN_ID);
+    await fsPromises.mkdir(directory, { recursive: true });
+    await fsPromises.writeFile(path.join(directory, 'package.json'), PLUGIN_PACKAGE_JSON, { mode: 0o600 });
+    await fsPromises.writeFile(path.join(directory, 'index.js'), PLUGIN_SOURCE, { mode: 0o600 });
+    return directory;
   };
 
   const isExhausted = (credentialID: string, at: number) => {
@@ -288,6 +392,15 @@ export const createLimitFailoverRuntime = ({
       ? credentials
       : [...credentials.slice(start + 1), ...credentials.slice(0, start)];
     return order.find((candidate) => !isExhausted(candidate.id, at)) ?? null;
+  };
+
+  const isModelExhausted = (sessionID: string, model: FailoverModel, at: number) => {
+    const key = `${sessionID}:${model.providerID}/${model.id}`;
+    const until = exhaustedModels.get(key);
+    if (until === undefined) return false;
+    if (until > at) return true;
+    exhaustedModels.delete(key);
+    return false;
   };
 
   const decideNow = async (report: LimitReport): Promise<LimitFailoverDecision> => {
@@ -313,7 +426,10 @@ export const createLimitFailoverRuntime = ({
       const next = nextCredential(report, at);
       if (next) {
         settledAt.set(`${report.sessionID}:${next.id}`, at);
-        if (switchedAt.has(next.id)) return { action: 'activate-credential', credentialID: next.id };
+        if (switchedAt.has(next.id)) {
+          const ticket = openTicket(at, { sessionID: report.sessionID, credentialID: null, announcement: null });
+          return { action: 'use-credential', credentialID: next.id, resetAt: failure.resetAt, ticket };
+        }
         switchedAt.set(next.id, at);
         const ticket = openTicket(at, {
           sessionID: report.sessionID,
@@ -324,9 +440,10 @@ export const createLimitFailoverRuntime = ({
             providerId: report.providerID,
             fromAccount: report.credentials.find((credential) => credential.id === active)?.label ?? null,
             toAccount: next.label,
+            borrowed: false,
           },
         });
-        return { action: 'activate-credential', credentialID: next.id, ticket };
+        return { action: 'use-credential', credentialID: next.id, resetAt: failure.resetAt, ticket };
       }
     }
 
@@ -420,15 +537,22 @@ export const createLimitFailoverRuntime = ({
     return { action: 'switch-model', model: original, ticket };
   };
 
-  const settle = (ticketID: string, applied: boolean) => {
+  const settle = (ticketID: string, applied: boolean, borrowed = false) => {
     const ticket = tickets.get(ticketID);
     if (!ticket) return false;
     tickets.delete(ticketID);
+    ticket.release();
     if (applied) {
-      broadcastUiEvent({ type: 'openchamber:limit-failover', properties: ticket.announcement });
-      if (ticket.announcement.kind === 'model') {
+      const { announcement } = ticket;
+      if (announcement) {
+        broadcastUiEvent({
+          type: 'openchamber:limit-failover',
+          properties: announcement.kind === 'account' ? { ...announcement, borrowed } : announcement,
+        });
+      }
+      if (announcement?.kind === 'model') {
         const existing = fallbackSince.get(ticket.sessionID);
-        const from = { providerID: ticket.announcement.providerId, id: ticket.announcement.modelId };
+        const from = { providerID: announcement.providerId, id: announcement.modelId };
         // The decision already recorded the episode; the applied report pins
         // its cooldown to the switch that actually happened, and names the
         // model the session just left for the duplicate guard. The
@@ -439,13 +563,13 @@ export const createLimitFailoverRuntime = ({
           original: existing?.original ?? from,
           left: from,
         });
-      } else if (ticket.announcement.kind === 'model-return') {
+      } else if (announcement?.kind === 'model-return') {
         fallbackSince.delete(ticket.sessionID);
       }
-    } else if (ticket.credentialID) {
+    } else if (ticket.credentialID && switchedAt.get(ticket.credentialID) === ticket.openedAt) {
       switchedAt.delete(ticket.credentialID);
       settledAt.delete(`${ticket.sessionID}:${ticket.credentialID}`);
-    } else if (ticket.announcement.kind === 'model') {
+    } else if (ticket.announcement?.kind === 'model') {
       const entry = fallbackSince.get(ticket.sessionID);
       if (entry?.ticketID === ticketID) {
         // The switch never happened, so the session still stands where the
@@ -465,17 +589,30 @@ export const createLimitFailoverRuntime = ({
 
   // One decision at a time: sessions on the same account fail together, and
   // the second report must see the switch the first one made (it then gets a
-  // grace retry) instead of switching again. SAFETY: every queued runner
-  // resolves to a LimitFailoverDecision; the catch branch pads the chain with
-  // `undefined` only so a rejected decision cannot poison the next one.
-  let queue: Promise<LimitFailoverDecision | undefined> = Promise.resolve<LimitFailoverDecision | undefined>(undefined);
-  const queueDecision = (run: () => Promise<LimitFailoverDecision>): Promise<LimitFailoverDecision> => {
-    const result = queue.then(run);
-    queue = result.catch((): LimitFailoverDecision | undefined => undefined);
-    return result;
+  // grace retry) instead of switching again. An account move holds the queue
+  // until its settle report or the lease frees it; a model move holds only
+  // account writes, so a lost settle on the chain never stalls another
+  // session's report. SAFETY: every queued runner resolves to a
+  // LimitFailoverDecision; the catch branch pads the chain with `undefined`
+  // only so a rejected decision cannot poison the next one.
+  const holdOnAccountTicket = (decision: LimitFailoverDecision) => (
+    decision.action === 'use-credential' ? leases.get(decision.ticket) : undefined
+  );
+  const decide = (report: LimitReport) => inAccountQueue(() => decideNow(report), holdOnAccountTicket);
+  const decideReturn = (probe: FailoverReturnProbe) => inAccountQueue(() => decideReturnNow(probe), holdOnAccountTicket);
+
+  const withAccountWrite = <Result>(run: () => Promise<Result>) => inAccountQueue(async () => {
+    // A model switch the plugin has not settled yet writes no account, but an
+    // extension's account switch must not land inside its window either.
+    await Promise.all([...leases.values()]);
+    return run();
+  });
+
+  const noteAccountSwitch = (credentialID: string) => {
+    const at = now();
+    forgetOldSettlements(at);
+    switchedAt.set(credentialID, at);
   };
-  const decide = (report: LimitReport) => queueDecision(() => decideNow(report));
-  const decideReturn = (probe: FailoverReturnProbe) => queueDecision(() => decideReturnNow(probe));
 
   const returnSchema = z.object({
     sessionID: z.string().min(1),
@@ -488,21 +625,31 @@ export const createLimitFailoverRuntime = ({
       if (!authorizeRequest(req)) return res.status(401).json({ error: 'Unauthorized' });
       const report = reportSchema.safeParse(req.body);
       if (!report.success) return res.status(400).json({ error: 'Invalid limit report' });
-      return res.json(await decide(report.data));
+      const decision = await decide(report.data);
+      if (res.destroyed) {
+        if ('ticket' in decision) settle(decision.ticket, false);
+        return;
+      }
+      return res.json(decision);
     });
     app.post(`${ROUTE}/return`, express.json({ limit: '16kb' }), async (req, res) => {
       if (!authorizeRequest(req)) return res.status(401).json({ error: 'Unauthorized' });
       const probe = returnSchema.safeParse(req.body);
       if (!probe.success) return res.status(400).json({ error: 'Invalid return probe' });
-      return res.json(await decideReturn(probe.data));
+      const decision = await decideReturn(probe.data);
+      if (res.destroyed) {
+        if ('ticket' in decision) settle(decision.ticket, false);
+        return;
+      }
+      return res.json(decision);
     });
     app.post(`${ROUTE}/settle`, express.json({ limit: '16kb' }), (req, res) => {
       if (!authorizeRequest(req)) return res.status(401).json({ error: 'Unauthorized' });
       const outcome = settleSchema.safeParse(req.body);
       if (!outcome.success) return res.status(400).json({ error: 'Invalid outcome' });
-      return res.json({ settled: settle(outcome.data.ticket, outcome.data.applied) });
+      return res.json({ settled: settle(outcome.data.ticket, outcome.data.applied, outcome.data.borrowed) });
     });
   };
 
-  return { pluginDirectory, materializePlugin, decide, decideReturn, settle, registerRoutes };
+  return { pluginDirectory, materializePlugin, decide, decideReturn, settle, withAccountWrite, noteAccountSwitch, registerRoutes };
 };

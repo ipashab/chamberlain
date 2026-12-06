@@ -116,7 +116,7 @@ export const McpGrid: React.FC = () => {
       headers: [],
       ...MCP_DRAFT_OAUTH_UNSET,
       oauthAuthServerMetadataUrl: '',
-      protocol: 'legacy',
+      protocol: 'auto',
       timeoutStartup: '',
       timeoutCatalog: '',
       timeoutExecution: '',

@@ -1,9 +1,11 @@
 import React from 'react';
+import { ThemeBackdrop } from './ThemeBackdrop';
 import { Header } from './Header';
 import { Sidebar } from './Sidebar';
 import { SidebarTopBar } from './SidebarTopBar';
 import { useSidebarPeek } from './useSidebarPeek';
 import { useLayoutAnimationMs } from '@/hooks/useLayoutAnimationMs';
+import { usePinWidthThroughLayoutAnimation } from '@/hooks/usePinWidthThroughLayoutAnimation';
 import { TitlebarLeftControls } from './TitlebarLeftControls';
 import { ContextSurfacePanes } from './ContextSurfacePanes';
 import { WorkspaceLayout } from './WorkspaceLayout';
@@ -21,6 +23,7 @@ import { subscribeRuntimeEndpointChanged } from '@/lib/runtime-switch';
 import { ErrorBoundary } from '../ui/ErrorBoundary';
 import { SessionSidebar } from '@/components/session/SessionSidebar';
 import { SessionDialogs } from '@/components/session/SessionDialogs';
+import { LeadAppearanceHost } from '@/components/session/LeadAppearance';
 import { SpaceActionsSheet, SpaceDeleteDialog } from '@/components/session/spaces/SpaceActions';
 import { DiffWorkerProvider } from '@/contexts/DiffWorkerProvider';
 import { ProjectActionsProvider } from './ProjectActionsProvider';
@@ -137,6 +140,7 @@ export const MainLayout: React.FC = () => {
     // through, and selecting a session or draft anywhere closes the surface.
     const isSurfacePageOpen = isScheduledTasksPageOpen || isMissionsPageOpen || isAssistantsPageOpen || isArchivePageOpen || isIntegrationsCatalogOpen || isUsageStatsPageOpen || isSourceBoardOpen || isOverviewOpen || Boolean(worktreesPageProjectId) || isSpacesPageOpen || isRunOverviewOpen || Boolean(guestPage);
     const mainRef = React.useRef<HTMLElement | null>(null);
+    const pinChatWidth = usePinWidthThroughLayoutAnimation();
     React.useEffect(() => {
         if (!isSurfacePageOpen) return;
         return registerCloseTabTarget(() => useUIStore.getState().closeMainSurfaces(), mainRef, 1);
@@ -183,6 +187,7 @@ export const MainLayout: React.FC = () => {
                 <OnDemand needed={isOpenCodeStatusDialogOpen} load={loadOpenCodeStatusDialog} onFailure={() => useUIStore.getState().setOpenCodeStatusDialogOpen(false)} />
                 <RunAutoFusion />
                 <SessionDialogs />
+                <LeadAppearanceHost />
                 {isolatedSpacesEnabled ? (
                     <>
                         <OnDemand needed={isSpaceAccessDialogOpen} load={loadSpaceAccessDialog} onFailure={() => useSpacesStore.getState().closeAccessDialog()} />
@@ -196,11 +201,12 @@ export const MainLayout: React.FC = () => {
                 <TitlebarLeftControls />
                 <div className="flex flex-1 overflow-hidden" data-page-scroll-lock="true">
                     <LeftSidebar isMobile={isMobile} />
-                    <div className="relative flex flex-1 min-w-0 flex-col overflow-hidden bg-background" data-page-scroll-lock="true">
+                    <div className="relative flex flex-1 min-w-0 flex-col overflow-hidden" data-page-scroll-lock="true">
+                        <ThemeBackdrop />
                         <Header />
-                        <div className="relative flex flex-1 min-h-0 overflow-hidden bg-background" data-page-scroll-lock="true">
-                            <div className="relative flex flex-1 min-w-0 flex-col overflow-hidden bg-background" data-page-scroll-lock="true">
-                                <div className="relative flex flex-1 min-h-0 overflow-hidden" data-page-scroll-lock="true">
+                        <div className="relative flex flex-1 min-h-0 overflow-hidden" data-page-scroll-lock="true">
+                            <div className="relative flex flex-1 min-w-0 flex-col overflow-hidden" data-page-scroll-lock="true">
+                                <div className="relative flex flex-1 min-h-0 overflow-hidden" data-page-scroll-lock="true" data-workspace-row="true">
                                     {/* The drop targets of a live layout drag
                                         (a tab, a session row, a region header)
                                         draw over the regions themselves. */}
@@ -216,8 +222,8 @@ export const MainLayout: React.FC = () => {
                                         <div className="relative flex flex-1 min-h-0 min-w-0 overflow-hidden" data-page-scroll-lock="true" data-chat-area="true">
                                             {/* The chat column. */}
                                             <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden" data-workspace-chat="true">
-                                        <main ref={mainRef} className="min-h-0 flex-1 overflow-hidden bg-background relative" data-page-scroll-lock="true">
-                                            <div className={cn('absolute inset-0', isSurfacePageOpen && 'invisible')}>
+                                        <main ref={mainRef} className="min-h-0 flex-1 overflow-hidden relative" data-page-scroll-lock="true">
+                                            <div ref={pinChatWidth} className={cn('absolute inset-0', isSurfacePageOpen && 'invisible')}>
                                                 <ErrorBoundary><ChatView active={!isSettingsDialogOpen && !isSurfacePageOpen} /></ErrorBoundary>
                                             </div>
                                             <ErrorBoundary><OnDemand needed={isRunOverviewOpen} load={loadRunOverview} onFailure={closeMainSurfaces} /></ErrorBoundary>

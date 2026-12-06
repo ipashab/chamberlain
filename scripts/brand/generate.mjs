@@ -63,9 +63,9 @@ const flatLogoInlineMarkup = () => flatLogoInner({ color: 'currentColor', idPref
   .replace(/<path data-tier="(\d)"/g, (match, i) => `${match} data-rest="${FLAT_TIER_REST[i]}" data-lit="${FLAT_TIER_LIT[i]}"`);
 
 const INLINE_LOGO_FILES = [
-  'packages/web/index.html',
   // Форк: сплэш early-startup.mjs рисует собственную идентичность (Arch
-  // Monogram) и не содержит сгенерированной вставки — генератор его не ведёт.
+  // Monogram), а web/index.html с нового апстрима маркеров больше не несёт —
+  // генератор ведёт только файлы со вставкой.
   'packages/vscode/src/webviewHtml.ts',
   'packages/web/server/lib/server-frame/static-routes-runtime.ts',
 ];

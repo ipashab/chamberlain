@@ -430,17 +430,20 @@ export const createSessionRuntime = <Client>({
     return result;
   };
 
-  const getSessionState = (sessionId: string) => {
-    if (!sessionId) return null;
-    return sessionStates.get(sessionId) || null;
-  };
-
   const getSessionActivitySnapshot = () => {
     const result: Record<string, { type: ActivityPhase }> = {};
     for (const [sessionId, data] of sessionActivityPhases) {
       result[sessionId] = { type: data.phase };
     }
     return result;
+  };
+
+  // Форк: точечное чтение состояния одной сессии для доменного слоя
+  // (missions, session-backlog); снапшот отфильтрован по возрасту и не
+  // подходит для циклов наблюдения за конкретной сессией.
+  const getSessionState = (sessionId: string): SessionState | null => {
+    if (!sessionId) return null;
+    return sessionStates.get(sessionId) || null;
   };
 
   const getActiveSessionCount = () => activeSessionCount;
@@ -699,10 +702,10 @@ export const createSessionRuntime = <Client>({
     getSessionActivitySnapshot,
     getActiveSessionCount,
     getSessionStateSnapshot,
+    getSessionState,
     getPendingBlockingRequestsSnapshot,
     getSessionContextSnapshot: () => Object.fromEntries(contextReadings),
     trackWaitingPage,
-    getSessionState,
     resetAllSessionActivityToIdle,
     interruptBusySessionsAfterRestart,
     dispose,

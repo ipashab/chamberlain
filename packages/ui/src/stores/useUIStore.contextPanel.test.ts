@@ -7,6 +7,7 @@ import {
   subscribeBrowserTabLoadRequests,
   wasBrowserTabOpenedWithAddress,
 } from '../lib/browser/devServerWait';
+import { keepFileDraft, readFileDraft, useFileDraftsStore } from '../lib/fileDrafts';
 import { useFilesViewTabsStore } from './useFilesViewTabsStore';
 import { useTerminalStore } from './useTerminalStore';
 import { DEFAULT_CONTEXT_EDITOR_TREE_WIDTH, useUIStore } from './useUIStore';
@@ -18,6 +19,7 @@ const originalPersistOptions = useUIStore.persist.getOptions();
 
 beforeEach(() => {
   useUIStore.setState({ contextPanelByDirectory: {}, contextRailOrder: [], contextZoneSizes: {} });
+  useFileDraftsStore.setState({ drafts: {}, pendingClose: null });
   useTerminalStore.getState().clearAll();
 });
 
@@ -119,6 +121,35 @@ describe('useUIStore preview file tabs', () => {
       ['/repo/b.ts', false],
       ['/repo/c.ts', true],
     ]);
+  });
+
+  test('a preview holding unsaved text stays open as a regular tab when the next preview opens', () => {
+    const store = useUIStore.getState();
+    store.openContextFile('/repo', '/repo/a.ts', { preview: true });
+    useFilesViewTabsStore.getState().addOpenPath('/repo', '/repo/a.ts');
+    keepFileDraft('/repo/a.ts', { draft: 'edited', lineEnding: '\n' });
+
+    store.openContextFile('/repo', '/repo/b.ts', { preview: true });
+
+    expect(fileTabs().map((tab) => [tab.targetPath, tab.preview])).toEqual([
+      ['/repo/a.ts', false],
+      ['/repo/b.ts', true],
+    ]);
+    expect(useFilesViewTabsStore.getState().byRoot['/repo']?.openPaths).toContain('/repo/a.ts');
+    expect(readFileDraft('/repo/a.ts')?.draft).toBe('edited');
+  });
+
+  test('closing a file tab drops its unsaved text, and only its own', () => {
+    const store = useUIStore.getState();
+    store.openContextFile('/repo', '/repo/a.ts');
+    store.openContextFile('/repo', '/repo/b.ts');
+    keepFileDraft('/repo/a.ts', { draft: 'edited a', lineEnding: '\n' });
+    keepFileDraft('/repo/b.ts', { draft: 'edited b', lineEnding: '\n' });
+
+    store.closeContextFile('/repo', '/repo/a.ts');
+
+    expect(readFileDraft('/repo/a.ts')).toBeNull();
+    expect(readFileDraft('/repo/b.ts')?.draft).toBe('edited b');
   });
 });
 
@@ -930,6 +961,7 @@ describe('useUIStore closeContextPanelTab surface stability', () => {
     expect(activeTab?.mode).toBe('file');
     expect(activeTab?.targetPath).toBe(null);
     expect(state?.tabs.map((tab) => tab.mode)).toEqual(['terminal', 'file']);
+    // Форк: возврат на пустую вкладку-дерево зажигает индикатор дерева сразу.
     expect(useUIStore.getState().contextEditorTreeVisible).toBe(true);
   });
 
@@ -1251,11 +1283,14 @@ describe('useUIStore openAgentBrowserTab', () => {
   test("records the session that opened the tab and keeps it through the persisted state's sanitizer", () => {
     useUIStore.getState().openContextBrowser(directory, 'https://mine.test');
     const agentId = useUIStore.getState().openAgentBrowserTab(directory, 'https://a.test', 'ses_1');
+    const popupId = useUIStore.getState().openAgentBrowserTab(directory, 'https://report.test', 'ses_1', { usesUserLogins: true });
     // Any later open re-reads the tabs through the sanitizer rehydration uses.
     useUIStore.getState().openContextPanelTab(directory, { mode: 'diff' });
 
     const tabs = useUIStore.getState().contextPanelByDirectory[directory]?.tabs ?? [];
     expect(tabs.find((tab) => tab.id === agentId)?.ownerSessionId).toBe('ses_1');
+    expect(tabs.find((tab) => tab.id === agentId)?.usesUserLogins).toBe(false);
+    expect(tabs.find((tab) => tab.id === popupId)?.usesUserLogins).toBe(true);
     expect(tabs.find((tab) => tab.targetPath === 'https://mine.test')?.ownerSessionId).toBeNull();
   });
 

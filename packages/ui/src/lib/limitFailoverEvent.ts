@@ -7,6 +7,7 @@ export const limitFailoverSchema = z.discriminatedUnion('kind', [
     providerId: z.string().min(1),
     fromAccount: z.string().nullable(),
     toAccount: z.string().min(1),
+    borrowed: z.boolean().default(false),
   }),
   z.object({
     kind: z.literal('model'),

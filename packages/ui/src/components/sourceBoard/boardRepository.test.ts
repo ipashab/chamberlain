@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
-import { choiceForFocus, folderOfRepository, repositoryLabel, resolveBoardRepository, resolveBoardTab, resolvePullLinkTarget, shouldRememberAll } from './boardRepository';
+import { choiceForFocus, folderOfRepository, resolveBoardRepository, resolveBoardTab, resolvePullLinkTarget, shouldRememberAll } from './boardRepository';
 import { repositoryUrlOfItemLink } from './openTrackerItem';
 import { githubLikeDescriptor, gitlabLikeDescriptor } from '@/lib/source-control/providers/descriptor.fixture';
 import { createRepositoryUrlMatcher } from '@/lib/source-control/repositoryUrlMatcher';
@@ -62,12 +62,6 @@ describe('resolveBoardRepository', () => {
   });
 });
 
-describe('repositoryLabel', () => {
-  test('names a repository by its path below the root', () => {
-    expect(repositoryLabel('/work/team/app', ROOT)).toBe('team/app');
-    expect(repositoryLabel('/elsewhere/app', ROOT)).toBe('/elsewhere/app');
-  });
-});
 
 describe('resolvePullLinkTarget', () => {
   const target = (repository: string | null, currentDirectory: string | null, owned: boolean, projectPath = ROOT) => (

@@ -3,6 +3,8 @@ import type { OpenCodeClient } from '@opencode/client';
 import { createDynamicAgentToolPluginFragment } from '../agent-tool/external-plugin-fragment.js';
 import { isLimitFailoverConfigured } from '../limit-failover/policy.js';
 import { LIMIT_FAILOVER_PLUGIN_HELPERS, createLimitFailoverSetupCode } from '../limit-failover/runtime.js';
+import { createPermissionHookPluginHelpers, createPermissionHookSetupCode } from '../permission-auto-accept/hook.js';
+import { AGENT_SHELL_PLUGIN_HELPERS, createAgentShellSetupCode } from '../environment/agent-shell.js';
 import { isSharingAvailable } from '../share-pages/relay-client.js';
 import { isRecord } from '../shared/guards.js';
 import { isString } from '../shared/object-guards.js';
@@ -10,6 +12,7 @@ import type { Application } from '../shared/http-contracts.js';
 import type { OpenCodePluginDelivery } from '../guests/opencode-plugin.js';
 import { waitForWorktreeRemoval } from '../git/service.js';
 import { waitForLocationPlugins } from './location-plugins.js';
+import { CONFIG_READ_ONLY } from './config-files.js';
 import { canonicalPluginPath } from './plugin-paths.js';
 import { addGlobalPluginEntry, readGlobalPluginEntries, removeGlobalPluginEntry } from './plugins.js';
 import { SESSION_TITLE_PLUGIN_HELPERS, createSessionTitleSetupCode } from './session-title-plugin.js';
@@ -189,6 +192,18 @@ const failoverCallback = () => {
   return { url: new URL(LIMIT_FAILOVER_ROUTE, connection.url).href, token: connection.token }
 }
 
+const permissionCallback = () => {
+  const connection = resolveConnection()
+  if (!connection) return null
+  return { url: new URL(PERMISSION_EVALUATE_ROUTE, connection.url).href, token: connection.token }
+}
+
+const agentShellCallback = () => {
+  const connection = resolveConnection()
+  if (!connection) return null
+  return { url: new URL(AGENT_SHELL_ENVIRONMENT_ROUTE, connection.url).href, token: connection.token }
+}
+
 const toolsFingerprint = (connection) => {
   if (!connection) return "inactive"
   return JSON.stringify(connection.tools)
@@ -206,6 +221,8 @@ const commandsFingerprint = (connection) => {
 
 ${agentTool.helpers}
 ${LIMIT_FAILOVER_PLUGIN_HELPERS}
+${createPermissionHookPluginHelpers()}
+${AGENT_SHELL_PLUGIN_HELPERS}
 ${SESSION_TITLE_PLUGIN_HELPERS}
 export default {
   id: ${JSON.stringify(EXTERNAL_PLUGIN_ID)},
@@ -315,7 +332,9 @@ ${agentTool.transformBody}
     }
 ${agentTool.hooksSetup}
 ${createLimitFailoverSetupCode({ callbackExpr: 'failoverCallback()' })}
+${createPermissionHookSetupCode({ callbackExpr: 'permissionCallback()', isActiveExpr: '!process.env.OPENCHAMBER_AGENT_TOOL_URL' })}
 ${createSessionTitleSetupCode({ isActiveExpr: 'Boolean(resolveConnection())' })}
+${createAgentShellSetupCode({ callbackExpr: 'agentShellCallback()' })}
 
     let startupReorderTimer = null
     if (lastActive && toolRegistration && typeof toolRegistration.dispose === "function") {
@@ -582,6 +601,17 @@ export const createExternalPluginBridgeRuntime = ({
   };
 };
 
+const configRefusal = (cause: unknown) => {
+  if (!isRecord(cause)) return null;
+  if (cause.code === 'CONFIG_INVALID') {
+    return { error: 'config-invalid', message: isString(cause.message) ? cause.message : undefined };
+  }
+  if (cause.code === CONFIG_READ_ONLY && isString(cause.path)) {
+    return { error: 'config-read-only', path: cause.path };
+  }
+  return null;
+};
+
 export interface ExternalPluginBridgeRouteDependencies {
   getBridge: () => ReturnType<typeof createExternalPluginBridgeRuntime> | null;
   getDelivery: () => OpenCodePluginDelivery;
@@ -622,7 +652,7 @@ export const registerExternalPluginBridgeRoutes = (
     }
     const bridgeActive = bridge?.isActive() ?? false;
     const directory = isString(req.query?.directory) ? req.query.directory.trim() : '';
-    const loadedInDirectory = delivery === 'none' && inGlobalConfig && bridgeActive && directory
+    const loadedInDirectory = delivery === 'none' && bridgeActive && directory
       ? await waitForRemoval(directory).then(() => isLoadedIn(directory)).catch(() => null)
       : null;
     res.json({
@@ -650,9 +680,8 @@ export const registerExternalPluginBridgeRoutes = (
       try {
         written = addGlobalEntry(bridge.pluginDirectory);
       } catch (error) {
-        if (isRecord(error) && error.code === 'CONFIG_INVALID') {
-          return res.status(409).json({ error: 'config-invalid', message: isString(error.message) ? error.message : undefined });
-        }
+        const refusal = configRefusal(error);
+        if (refusal) return res.status(409).json(refusal);
         throw error;
       }
       await bridge.syncBridge().catch(() => {});
@@ -680,9 +709,8 @@ export const registerExternalPluginBridgeRoutes = (
       try {
         result = removeGlobalEntry(bridge.pluginDirectory);
       } catch (error) {
-        if (isRecord(error) && error.code === 'CONFIG_INVALID') {
-          return res.status(409).json({ error: 'config-invalid', message: isString(error.message) ? error.message : undefined });
-        }
+        const refusal = configRefusal(error);
+        if (refusal) return res.status(409).json(refusal);
         throw error;
       }
       return res.json({

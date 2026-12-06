@@ -122,12 +122,6 @@ export function resolveBoardTab(options: {
     return first === undefined ? null : trackerReferenceSource(first);
 }
 
-/** A repository's path below the project's root, as the pickers name it. */
-export const repositoryLabel = (repository: string, root: string): string => {
-    const prefix = `${root}/`;
-    return repository.startsWith(prefix) ? repository.slice(prefix.length) : repository;
-};
-
 /** Where Changes and Walkthrough for a PR open, on desktop and on the phone. */
 export type PullLinkTarget = {
     /** The panel the tab opens in: the folder the app shows, else the project's root, where a draft opens first. */

@@ -10,6 +10,7 @@ import {
   getPathsWithoutChanges as getPathsWithoutChangesDefault,
   getWorktreeBootstrapStatus as getWorktreeBootstrapStatusDefault,
   listStashes as listStashesDefault,
+  listWorktreeArchives as listWorktreeArchivesDefault,
   removeWorktree as removeWorktreeDefault,
   resolvePrimaryWorktreeRoot,
   resolveWorktreeTopLevel as resolveWorktreeTopLevelDefault,
@@ -28,24 +29,28 @@ import { OpenChamberControlError, asControlError, controlErrorFields, type Contr
 import { readObjective, writeObjective } from '../session-goal/objectives.js';
 import { worktreeSetupOf } from '../projects/worktree-setup.js';
 import { createArchiveStore } from './archive-store.js';
-import { createOpenCodeSessionArchive, createSessionArchive } from './session-archive.js';
+import { createOpenCodeSessionArchive, createSessionArchive, registerArchivedSessionDeleteRoute } from './session-archive.js';
 import { applyForkInheritance, listForkMessages } from './fork-inheritance.js';
 import { createOpenCodeClient as defaultCreateOpenCodeClient } from './opencode-client.js';
-import { createSessionMetadataStore, createOpenCodeSessionMetadata, type SessionMetadata, type MetadataDecider } from './session-metadata-store.js';
+import { createSessionMetadataStore, createOpenCodeSessionMetadata, isSessionNotFound, type SessionMetadata, type MetadataDecider } from './session-metadata-store.js';
 import { compareAndSetSessionMetadata, registerConditionalMetadataRoute, setSessionMetadata } from './session-metadata-route.js';
-import { createSession } from './create-session.js';
+import { createSession, type CreateSessionOptions } from './create-session.js';
 import { mayBeReloading, readCatalogListing } from './catalog-reload.js';
 import { findCatalogModel, isMissingFromCatalog, isModelHidden, requireListedDefault, resolveFallbackModel } from './catalog-models.js';
 import type { ModelSelection } from './catalog-models.js';
 import { fetchSelectionInputs } from './selection-inputs.js';
 import { EMPTY_SESSION_AUTO_ERROR, assertEmptySessionModel, resolveRequestedModel, splitModel } from './requested-model.js';
 import { buildLinkedIssuesPatch, parseLinkOperation } from './session-linked-issues.js';
+import { createExtensionSessionLinks } from './extension-session-links.js';
+import { createRegisteredProjectLookup } from './project-paths.js';
+import { withSessionLocation } from './session-location-gate.js';
 import { createSessionWorktreeMover, type SessionMoveWorktree } from './worktree-move.js';
 import { sessionParentId } from '../session-lineage.js';
 import { listArchivedSubsessions } from './archived-subsessions.js';
 import { createStartDirectoryResolver, type StartDirectoryResult } from './worktree-start-directory.js';
 import { assertExistingBranchAvailable, resolvePullRequestInput, resolveWorktreeInput, worktreeFields } from './worktree-input.js';
 import { hasMessage } from './contracts.js';
+import { readPromptOrigin, readSessionTitle } from './session-title.js';
 import type { AgentInfo, ModelInfo, SessionPromptInput, SessionForkInput, SessionSwitchModelInput } from '@opencode/client';
 import type { SessionClient } from './opencode-client-contract.js';
 import type { Application, Request, Response } from '../shared/http-contracts.js';
@@ -58,6 +63,7 @@ import type { createWorktreeBootstrapStore } from '../git/worktree-bootstrap-sto
 export interface SessionPayload {
   entries?: unknown;
   linked?: unknown;
+  extension?: unknown;
   model?: unknown;
   providerID?: unknown;
   modelID?: unknown;
@@ -134,6 +140,7 @@ export interface SessionServiceDependencies {
   stashApply?: typeof stashApplyDefault;
   stashDrop?: typeof stashDropDefault;
   listStashes?: typeof listStashesDefault;
+  listWorktreeArchives?: typeof listWorktreeArchivesDefault;
   resolveWorktreeTopLevel?: typeof resolveWorktreeTopLevelDefault;
   validateWorktreeDirectory?: typeof validateWorktreeDirectoryDefault;
   resolveAutoSelection?: ReturnType<typeof createRoutingRuntime>['resolveAutoSelection'] | null;
@@ -207,6 +214,7 @@ export interface CreateResult {
   goalTokenBudget?: number;
   startDirectoryFallback?: NonNullable<StartDirectoryResult['fallback']>;
   untrustedSetupCommandsSkipped?: string[];
+  lead?: true;
 }
 export interface ExistingResult extends CreateResult {
   action: 'send' | 'fork';
@@ -215,11 +223,7 @@ export interface ExistingResult extends CreateResult {
   baselineIdleRecordId?: string | null;
   model: ModelSelection;
 }
-interface CreateOptions {
-  titleByUser?: boolean;
-  startedByExtension?: string | null;
-  operatorParentId?: string | null;
-}
+type CreateOptions = Pick<CreateSessionOptions, 'titleByUser' | 'startedByExtension' | 'operatorParentId' | 'lead'>;
 interface ProjectFields { id?: unknown; path?: unknown; defaultAgent?: unknown; defaultModel?: unknown; defaultVariant?: unknown }
 interface ServiceErrorBody extends Pick<ControlErrorDetails, 'partial' | 'partialAction' | 'sessionId' | 'directory'> { error: string }
 interface SetupInput { startCommand?: string; createCommand?: string }
@@ -452,15 +456,6 @@ const forkSession = async ({ client, sessionID, messageID }: { client: SessionCl
   return session;
 };
 
-const readPromptOrigin = async (client: SessionClient, sessionID: string) => {
-  try {
-    const title = asNonEmptyString((await client.session.get({ sessionID }))?.title);
-    return title ? { sessionID, title } : { sessionID };
-  } catch {
-    return { sessionID };
-  }
-};
-
 const listMessages = async ({ client, sessionID, limit }: { client: SessionClient; sessionID: string; limit: number }) => {
   const response = await client.message.list({ sessionID, limit, order: 'desc' });
   return asList(response?.data);
@@ -614,6 +609,7 @@ export const createOpenChamberSessionService = (dependencies: SessionServiceDepe
     stashApply = stashApplyDefault,
     stashDrop = stashDropDefault,
     listStashes = listStashesDefault,
+    listWorktreeArchives = listWorktreeArchivesDefault,
     resolveWorktreeTopLevel = resolveWorktreeTopLevelDefault,
     validateWorktreeDirectory = validateWorktreeDirectoryDefault,
     resolveAutoSelection = null,
@@ -656,47 +652,14 @@ export const createOpenChamberSessionService = (dependencies: SessionServiceDepe
 
   const resolveStartDirectory = createStartDirectoryResolver({ resolveWorktreeTopLevel, validateWorktreeDirectory, getSessionDirectoryCanonicalizer });
 
-  const toPathKey = (value: string | undefined) => String(value || '').replace(/\\/g, '/').replace(/\/+$/, '');
-  const holdsPath = (outer: string, inner: string) => inner === outer || inner.startsWith(`${outer}/`);
-  const checkoutRootOf = (directoryKey: string, folder: string | null) => {
-    if (folder === null) return null;
-    if (folder === '') return directoryKey;
-    return directoryKey.endsWith(`/${folder}`) ? directoryKey.slice(0, -folder.length - 1) : null;
-  };
-
-  const projectPathInPrimaryCheckout = async (directory: string, folder: string, projects: SessionProject[]) => {
-    const primaryRoot = toPathKey((await resolvePrimaryWorktreeRoot(directory)).root);
-    let best: { path: string; folder: string } | null = null;
-    for (const project of projects) {
-      const projectKey = toPathKey(project.path);
-      if (!holdsPath(primaryRoot, projectKey)) continue;
-      const projectFolder = projectKey.slice(primaryRoot.length).replace(/^\/+/, '');
-      if (projectFolder && !holdsPath(projectFolder, folder)) continue;
-      if (!best || projectFolder.length > best.folder.length) best = { path: project.path, folder: projectFolder };
-    }
-    return best?.path ?? null;
-  };
+  const registeredProjectPathFor = createRegisteredProjectLookup({ resolveWorktreeTopLevel, resolvePrimaryWorktreeRoot });
 
   const projectPathFor = async (directory: string) => {
     const projects = await readSettingsFromDiskMigrated()
       .then((settings) => sanitizeProjects(settings?.projects || []))
       .catch(() => []);
-    const directoryKey = toPathKey(directory);
-    const prefix = (await resolveWorktreeTopLevel(directory).catch(() => null))?.prefix;
-    const folder = prefix === undefined ? null : toPathKey(prefix);
-    const checkoutRoot = checkoutRootOf(directoryKey, folder);
-    let containing: string | null = null;
-    for (const project of projects) {
-      const projectKey = toPathKey(project.path);
-      if (!holdsPath(projectKey, directoryKey)) continue;
-      if (checkoutRoot && !holdsPath(checkoutRoot, projectKey)) continue;
-      if (!containing || projectKey.length > toPathKey(containing).length) containing = project.path;
-    }
-    if (containing) return containing;
-    if (folder !== null) {
-      const inPrimaryCheckout = await projectPathInPrimaryCheckout(directory, folder, projects).catch(() => null);
-      if (inPrimaryCheckout) return inPrimaryCheckout;
-    }
+    const registered = await registeredProjectPathFor(directory, projects);
+    if (registered) return registered;
     const resolved = await resolveRequestedDirectory({
       chatsScope,
       payload: { directory },
@@ -761,11 +724,11 @@ export const createOpenChamberSessionService = (dependencies: SessionServiceDepe
     }
   };
 
-  const validateRequestedSelection = async ({ directory, requestedModel, requestedAgent, requestedVariant, requireModelMatch = false }: SelectionRequest & { directory: string; requireModelMatch?: boolean }) => {
+  const validateRequestedSelection = async ({ directory, requestedModel, requestedAgent, requestedVariant, requireModelMatch = false, retryEmpty = false }: SelectionRequest & { directory: string; requireModelMatch?: boolean; retryEmpty?: boolean }) => {
     if (!requestedModel && !requestedAgent && !requestedVariant) return requestedModel;
     const client = clientFor(directory);
     const { models: listed, agents, notReadyReason } = await fetchSelectionInputs({ client, readSettingsFromDiskMigrated });
-    const models = requestedModel ? await readCatalogListing(client, listed, (known) => Boolean(findCatalogModel(known, requestedModel.providerID, requestedModel.modelID))) : listed;
+    const models = requestedModel ? await readCatalogListing(client, listed, (known) => Boolean(findCatalogModel(known, requestedModel.providerID, requestedModel.modelID)), retryEmpty) : listed;
 
     if (requestedAgent && agents && agents.length > 0) {
       const agent = agents.find((entry) => entry?.id === requestedAgent) || null;
@@ -780,25 +743,17 @@ export const createOpenChamberSessionService = (dependencies: SessionServiceDepe
       }
     }
 
-    if (requestedModel && requireModelMatch && models.length === 0) throw new OpenChamberControlError(`Session selection is not ready: ${notReadyReason ?? 'the model catalog is unavailable'}`, 503);
-    if (requestedModel && models.length > 0) {
-      const entry = findCatalogModel(models, requestedModel.providerID, requestedModel.modelID);
-      if (!entry) {
-        throw new OpenChamberControlError(
-          `Unknown model '${requestedModel.providerID}/${requestedModel.modelID}' for ${directory}`,
-          400,
-        );
-      }
-      if (requestedVariant
-        && !resolveVariant(models, requestedModel.providerID, requestedModel.modelID, requestedVariant)) {
-        throw new OpenChamberControlError(
-          `Unknown variant '${requestedVariant}' for model '${requestedModel.providerID}/${requestedModel.modelID}'`,
-          400,
-        );
-      }
-      return { providerID: entry.providerID, modelID: entry.id };
+    if (!requestedModel) return null;
+    if (models.length === 0) {
+      if (requireModelMatch) throw new OpenChamberControlError(`Session selection is not ready: ${notReadyReason ?? 'the model catalog is unavailable'}`, 503);
+      return requestedModel;
     }
-    return requestedModel;
+    const entry = findCatalogModel(models, requestedModel.providerID, requestedModel.modelID);
+    if (!entry) throw new OpenChamberControlError(`Unknown model '${requestedModel.providerID}/${requestedModel.modelID}' for ${directory}`, 400);
+    if (requestedVariant && !resolveVariant(models, requestedModel.providerID, requestedModel.modelID, requestedVariant)) {
+      throw new OpenChamberControlError(`Unknown variant '${requestedVariant}' for model '${requestedModel.providerID}/${requestedModel.modelID}'`, 400);
+    }
+    return { providerID: entry.providerID, modelID: entry.id };
   };
 
   const selectForSession = async ({
@@ -1069,9 +1024,17 @@ export const createOpenChamberSessionService = (dependencies: SessionServiceDepe
     return result;
   };
 
+  const setExtensionSessionLinks = createExtensionSessionLinks({
+    dataDir, chatsRoot: chatsScope?.root ?? null, readSession: (id) => clientFor().session.get({ sessionID: id }),
+    hasPendingMove: async (id) => (await clientFor().session.inbox.list({ sessionID: id })).some((item) => item.type === 'move'),
+    readProjects: async () => sanitizeProjects((await readSettingsFromDiskMigrated())?.projects || []),
+    validateDirectoryPath, registeredProjectPathFor, listWorktreeArchives, resolvePrimaryWorktreeRoot, updateMetadata,
+  });
+
   const setSessionLinks = async (sessionID: string | undefined, payload: SessionPayload | null = {}) => {
     const id = asNonEmptyString(sessionID);
     if (!id) throw new OpenChamberControlError('a session id is required', 400);
+    if (payload && payload.extension !== undefined) return setExtensionSessionLinks(id, payload);
     const parsed = parseLinkOperation(payload);
     if (!parsed.ok) throw new OpenChamberControlError(parsed.error, 400);
     const directory = asNonEmptyString(payload?.directory) || '';
@@ -1099,7 +1062,7 @@ export const createOpenChamberSessionService = (dependencies: SessionServiceDepe
     return sessionArchive.unarchive(parsed.ids);
   };
 
-  const createInDirectory = async (payload: SessionPayload, { titleByUser = false, startedByExtension = null, operatorParentId = null }: CreateOptions = {}, onCreated = () => {}) => {
+  const createInDirectory = async (payload: SessionPayload, { titleByUser = false, startedByExtension = null, operatorParentId = null, lead = false }: CreateOptions = {}, onCreated = () => {}) => {
     const title = asNonEmptyString(payload.title);
     const prompt = asNonEmptyString(payload.prompt);
     const goalInput = resolveGoalInput(payload, prompt);
@@ -1135,7 +1098,8 @@ export const createOpenChamberSessionService = (dependencies: SessionServiceDepe
     if (waitForOpenCodeReady) await waitForOpenCodeReady(10_000, 250);
 
     const projectPath = resolvedDirectory.projectPath ?? resolvedDirectory.directory;
-    const validatedModel = prompt || model
+    const verifyPromptedModel = prompt !== null && model !== null && !isAutoModel(model);
+    const validatedModel = (prompt || model) && (!verifyPromptedModel || pullRequestInput || worktreeInput)
       ? await validateRequestedSelection({
         directory: resolvedDirectory.directory,
         requestedModel: model,
@@ -1200,12 +1164,18 @@ export const createOpenChamberSessionService = (dependencies: SessionServiceDepe
         throw new OpenChamberControlError(`The project's setup commands are still running in ${checkoutRoot}, so no session started there. Retry in that folder once they finish`, 503);
       }
       client = clientFor(sessionDirectory);
+      const promptedModel = verifyPromptedModel
+        ? await validateRequestedSelection({
+          directory: sessionDirectory, requestedModel: model, requestedAgent: worktree ? null : agent,
+          requestedVariant: variant, requireModelMatch: true, retryEmpty: true,
+        })
+        : model;
       if (prompt || (variant && !model)) {
         selection = await selectForSession({
           client,
           directory: sessionDirectory,
           projectId: resolvedDirectory.chats ? CHATS_SCOPE_PUBLIC_ID : resolvedDirectory.projectId,
-          requestedModel: model,
+          requestedModel: promptedModel,
           requestedAgent: agent,
           requestedVariant: variant,
         });
@@ -1238,6 +1208,7 @@ export const createOpenChamberSessionService = (dependencies: SessionServiceDepe
       titleByUser,
       startedByExtension,
       operatorParentId,
+      lead,
     };
     if (!prompt) {
       createInput.model = selection.model;
@@ -1282,6 +1253,7 @@ export const createOpenChamberSessionService = (dependencies: SessionServiceDepe
     if (goalInput.tokenBudget) result.goalTokenBudget = goalInput.tokenBudget;
     if (startDirectoryFallback) result.startDirectoryFallback = startDirectoryFallback;
     if (setup.untrustedSkipped.length > 0) result.untrustedSetupCommandsSkipped = setup.untrustedSkipped;
+    if (lead) result.lead = true;
 
     try {
       if (emitSessionCreatedEvent) {
@@ -1432,7 +1404,8 @@ export const createOpenChamberSessionService = (dependencies: SessionServiceDepe
         dispatchedAsCommand: dispatch.dispatchedAsCommand,
       };
       if (action === 'fork') result.sourceSessionId = sourceSessionID;
-      if (targetSession?.title) result.title = targetSession.title;
+      const title = action === 'fork' ? asNonEmptyString(targetSession?.title) : await readSessionTitle(client, targetSessionID);
+      if (title) result.title = title;
       if (baselineAssistantMessageId) result.baselineAssistantMessageId = baselineAssistantMessageId;
       if (baselineIdleRecordId !== undefined) result.baselineIdleRecordId = baselineIdleRecordId;
       if (dispatch.agent) result.agent = dispatch.agent;
@@ -1453,7 +1426,7 @@ export const createOpenChamberSessionService = (dependencies: SessionServiceDepe
               dispatchedAsCommand: dispatch.dispatchedAsCommand,
               createdAt: Date.now(),
             };
-            if (targetSession?.title) event.title = targetSession.title;
+            if (title) event.title = title;
             if (dispatch.agent) event.agent = dispatch.agent;
             if (dispatch.variant) event.variant = dispatch.variant;
             if (goalInput.enabled) event.goalEnabled = true;
@@ -1502,7 +1475,7 @@ export const createOpenChamberSessionService = (dependencies: SessionServiceDepe
     }),
     hydrateCheckout: hydrateWorktreeCheckout,
     resolveWorktreeSetup: worktreeSetupForDirectory,
-    moveSession: (sessionID, directory) => clientFor(undefined).session.move({ sessionID, directory }),
+    moveSession: (sessionID, directory) => withSessionLocation(sessionID, () => clientFor(undefined).session.move({ sessionID, directory })),
   });
 
   const moveToWorktree = async (sessionID: string, payload: SessionPayload = {}) => {
@@ -1617,7 +1590,7 @@ export const registerOpenChamberSessionRoutes = (app: Application, dependencies:
   });
 
   registerConditionalMetadataRoute(app, service.compareAndSetMetadata, sendServiceError);
-
+  registerArchivedSessionDeleteRoute(app, service.sessionArchive.deleteIfArchivedBefore, sendServiceError);
   app.post('/api/openchamber/sessions/unarchive', express.json({ limit: '1mb' }), async (req, res) => {
     try {
       return res.json(await service.unarchive(isPayload(req.body) ? req.body : {}));
@@ -1631,8 +1604,11 @@ export const registerOpenChamberSessionRoutes = (app: Application, dependencies:
     try {
       return res.json(await service.setSessionLinks(req.params.sessionId, payloadFields(req)));
     } catch (error) {
-      console.error('[OpenChamberSessions] failed to update session links:', error);
-      return sendServiceError(res, error, 'Failed to update session links');
+      if (isSessionNotFound(error)) return res.status(404).json({ error: 'Session is unavailable.' });
+      const fallback = 'Failed to update session links';
+      const cause = asControlError(error, fallback);
+      if (Number(cause.statusCode) >= 500) console.error('[OpenChamberSessions] failed to update session links:', error);
+      return sendServiceError(res, cause, fallback);
     }
   });
 

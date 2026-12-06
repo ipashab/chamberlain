@@ -1,6 +1,8 @@
 import React from 'react';
 import { FieldDictationHost } from '@/components/dictation/FieldDictationHost';
+import { ThemeStateAttributes } from '@/lib/theme/ThemeStateAttributes';
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
+import { useMouseHistoryButtons } from '@/hooks/useMouseHistoryButtons';
 import { usePwaManifestSync } from '@/hooks/usePwaManifestSync';
 import { useQueuedMessageAutoSend } from '@/hooks/useQueuedMessageAutoSend';
 import { useSessionAutoCleanup } from '@/hooks/useSessionAutoCleanup';
@@ -85,6 +87,7 @@ export function SyncAppEffects({ backgroundWorkEnabled }: {
   usePwaManifestSync();
   useWindowControlsOverlayLayout();
   useKeyboardShortcuts();
+  useMouseHistoryButtons();
   useMergedWorktreeCleanup({ enabled: backgroundWorkEnabled });
 
   return (
@@ -92,6 +95,7 @@ export function SyncAppEffects({ backgroundWorkEnabled }: {
       <SyncRuntimeEffects backgroundWorkEnabled={backgroundWorkEnabled} />
       <MiniChatPresenceBridge />
       <FieldDictationHost />
+      <ThemeStateAttributes />
     </>
   );
 }

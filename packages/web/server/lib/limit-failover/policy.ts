@@ -52,16 +52,19 @@ export interface FailoverChainEntry {
   variant?: string | undefined;
 }
 
-/** Whether the error type speaks of a usage limit, rather than any other failure. */
-export const isLimitErrorType = (type: string) => LIMIT_ERROR_TYPES.has(type);
-
-const LIMIT_ERROR_TYPES = new Set([
+export const LIMIT_ERROR_TYPES: ReadonlySet<string> = new Set([
   'provider.quota',
   'provider.free-limit',
   'provider.budget-limit',
   'provider.model-budget-limit',
+  'provider.go-limit',
+  'provider.chatgpt-limit',
+  'provider.chatgpt-workspace-limit',
   'provider.rate-limit',
 ]);
+
+/** Whether the error type speaks of a usage limit, rather than any other failure. */
+export const isLimitErrorType = (type: string) => LIMIT_ERROR_TYPES.has(type);
 
 const epochMs = (value: number) => (value < 1e10 ? value * 1000 : value);
 const resetAtSchema = z.union([
@@ -92,7 +95,10 @@ const limitBodySchema = z
       return z.NEVER;
     }
   })
-  .pipe(hintsSchema.extend({ error: hintsSchema.optional().catch(undefined) }));
+  .pipe(hintsSchema.extend({
+    error: hintsSchema.optional().catch(undefined),
+    response: z.object({ error: hintsSchema.optional().catch(undefined) }).optional().catch(undefined),
+  }));
 
 const resetFromHints = (hints: z.output<typeof hintsSchema>, now: number) => {
   const at = hints.resets_at ?? hints.reset_at ?? hints.resetsAt ?? hints.resetAt;
@@ -105,7 +111,8 @@ export const parseLimitResetAt = (error: LimitReport['error'] | null | undefined
   if (error?.retryAfterMs !== undefined && error.retryAfterMs > 0) return now + error.retryAfterMs;
   const body = limitBodySchema.safeParse(error?.body);
   if (!body.success) return null;
-  return resetFromHints(body.data, now) ?? (body.data.error ? resetFromHints(body.data.error, now) : null);
+  const nested = body.data.error ?? body.data.response?.error;
+  return resetFromHints(body.data, now) ?? (nested ? resetFromHints(nested, now) : null);
 };
 
 export const classifyFailure = (report: LimitReport, now: number): LimitFailure | null => {

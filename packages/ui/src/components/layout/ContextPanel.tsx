@@ -32,7 +32,8 @@ const WorkflowsPanel = lazyWithChunkRecovery(() => import('@/components/chat/wor
 import { ReceivedPagesTab } from '@/components/chat/sharePages/received/ReceivedPagesTab';
 import { SubagentsPanel } from '@/components/chat/subagents/SubagentsPanel';
 import { useRuntimeAPIs } from '@/hooks/useRuntimeAPIs';
-import { areTitleMapsEqual, buildSessionTitleMap, EMPTY_SESSION_TITLE_MAP, getSessionIDFromDedupeKey } from './contextPanelSessionTitles';
+import { getSessionIDFromDedupeKey, useSessionTitleMap } from './contextPanelSessionTitles';
+import { ContextPanelOpenChatButton, ContextPanelOpenChatMenuItem } from './ContextPanelChatActions';
 import { ProjectContextPanel } from './RightSidebarTabs';
 import { TeamBoardView } from '@/components/chat/work-status/TeamBoardView';
 import type { TeamMember } from '@/lib/team/team-board-api';
@@ -51,8 +52,8 @@ import { useTrackedItems } from '@/lib/trackedItems/interest';
 import type { TrackedItem, TrackedItemState } from '@/lib/trackedItems/model';
 import { trackerStateGlyph } from '@/lib/trackers/stateLook';
 import { isTrackerBranchTab, useUIStore, type ContextPanelMode, type ContextPanelTab } from '@/stores/useUIStore';
+import { useContextFileTabDrafts } from './useContextFileTabDrafts';
 import { useGitStatus } from '@/stores/useGitStore';
-import { useChildStoreManager } from '@/sync/sync-context';
 import { useSessionTurnActivity } from '@/sync/global-session-status';
 import { SessionActivityIndicator } from '@/components/session/SessionActivityIndicator';
 import { ContextPanelContent } from './ContextSidebarTab';
@@ -357,6 +358,10 @@ const browserFaviconFor = (url: string, faviconByOrigin: Record<string, string>)
   }
 };
 
+const truncateTabLabel = (value: string, maxChars: number): string => (
+  value.length <= maxChars ? value : `${value.slice(0, maxChars - 3)}...`
+);
+
 // A team-board tab is pinned to the session it was opened from, the same way
 // a split chat is; without that it could not say which team to draw after a
 // session switch.
@@ -368,46 +373,8 @@ const getTeamSessionIDFromDedupeKey = (dedupeKey: string | undefined): string | 
   const sessionID = dedupeKey.slice('team:'.length).trim();
   return sessionID || null;
 };
-
-// Titles come from every live directory because a chat tab may show a
-// session from another project; an inactive tab whose directory is not
-// loaded keeps its sessionTitleFallback.
-const useSessionTitleMap = (sessionIDs: readonly string[]): ReadonlyMap<string, string> => {
-  const childStores = useChildStoreManager();
-  const snapshotRef = React.useRef<ReadonlyMap<string, string>>(EMPTY_SESSION_TITLE_MAP);
-  const sessionIDsRef = React.useRef<readonly string[]>(sessionIDs);
-
-  sessionIDsRef.current = sessionIDs;
-  // No titles wanted, no subscription: every session update would wake it.
-  const wanted = sessionIDs.length > 0;
-
-  return React.useSyncExternalStore(
-    React.useCallback(
-      (notify: () => void) => (wanted ? childStores.subscribeAllSelected((state) => state.session, notify) : () => undefined),
-      [childStores, wanted],
-    ),
-    React.useCallback(() => {
-      const liveStates = Array.from(childStores.children.values(), (store) => store.getState());
-      const next = buildSessionTitleMap(liveStates, sessionIDsRef.current);
-      if (areTitleMapsEqual(snapshotRef.current, next)) {
-        return snapshotRef.current;
-      }
-      snapshotRef.current = next;
-      return next;
-    }, [childStores]),
-    () => EMPTY_SESSION_TITLE_MAP,
-  );
-};
-
-
-const truncateTabLabel = (value: string, maxChars: number): string => {
-  if (value.length <= maxChars) {
-    return value;
-  }
-
-  return `${value.slice(0, maxChars - 3)}...`;
-};
-
+// Апстрим вынес построение карты заголовков в contextPanelSessionTitles
+// (useSessionTitleMap); форковая инлайн-копия удалена — хук один, в модуле.
 
 // Surfaces rendered by the region itself and remounted on every switch; the
 // rest stay alive in ContextSurfacePanes.
@@ -445,8 +412,6 @@ export const ContextPanel: React.FC<{ leafId: string; chatCovered: boolean }> = 
 
   const splitLayoutRegion = useUIStore((state) => state.splitLayoutRegion);
   const closeLayoutRegion = useUIStore((state) => state.closeLayoutRegion);
-  const closeContextPanelTab = useUIStore((state) => state.closeContextPanelTab);
-  const closeContextPanelTabs = useUIStore((state) => state.closeContextPanelTabs);
   const pinContextPanelTab = useUIStore((state) => state.pinContextPanelTab);
   const setActiveContextPanelTab = useUIStore((state) => state.setActiveContextPanelTab);
   const moveContextPanelTabToLeaf = useUIStore((state) => state.moveContextPanelTabToLeaf);
@@ -589,6 +554,7 @@ export const ContextPanel: React.FC<{ leafId: string; chatCovered: boolean }> = 
   const trackerBranch = useGitStatus(activeTab?.mode === 'pr' && directoryKey ? directoryKey : null)?.current ?? null;
 
   const activeTabId = activeTab?.id;
+  const { closeTabsKeepingDrafts, unsavedMark } = useContextFileTabDrafts(directoryKey, tabs);
   const tabItems = React.useMemo(() => {
     const fileFolders = getDisambiguatingFolders(activeModeTabs
       .filter((tab) => tab.mode === 'file')
@@ -608,9 +574,10 @@ export const ContextPanel: React.FC<{ leafId: string; chatCovered: boolean }> = 
         closeShortcut: tab.id === activeTabId && isDesktopShell() ? formatShortcutForDisplay('mod+w', '') : undefined,
         closable: !branchTab,
         preview: tab.preview,
+        accessory: unsavedMark(tab),
       };
     });
-  }, [activeModeTabs, activeTabId, effectiveDirectory, faviconByOrigin, isOpen, sessionTitleById, t, tabT, trackerBranch]);
+  }, [activeModeTabs, activeTabId, effectiveDirectory, faviconByOrigin, isOpen, sessionTitleById, t, tabT, trackerBranch, unsavedMark]);
 
   // Injected by the panel on purpose: TeamBoardView importing ChatView
   // directly would close the ChatContainer → WorkStatusPanel → … →
@@ -677,21 +644,23 @@ export const ContextPanel: React.FC<{ leafId: string; chatCovered: boolean }> = 
     ? activeTab.id
     : null;
   React.useEffect(() => {
-    if (!directoryKey || !shortcutClosableTabId) return;
-    return registerCloseTabTarget(() => closeContextPanelTab(directoryKey, shortcutClosableTabId), panelRef);
-  }, [closeContextPanelTab, directoryKey, shortcutClosableTabId]);
+    if (!shortcutClosableTabId) return;
+    return registerCloseTabTarget(() => closeTabsKeepingDrafts([shortcutClosableTabId]), panelRef);
+  }, [closeTabsKeepingDrafts, shortcutClosableTabId]);
+
   const renderTabContextMenu = React.useCallback(
     (args: { id: string; allIds: string[]; close: () => void }): React.ReactNode => {
       if (!directoryKey) {
         return null;
       }
       const { id, allIds, close } = args;
-      const closeOthers = () => closeContextPanelTabs(directoryKey, allIds.filter((tabId) => tabId !== id));
-      const closeAll = () => closeContextPanelTabs(directoryKey, allIds);
+      const targetTab = tabs.find((tab) => tab.id === id);
+      const closeOthers = () => closeTabsKeepingDrafts(allIds.filter((tabId) => tabId !== id));
+      const closeAll = () => closeTabsKeepingDrafts(allIds);
       const hasOthers = allIds.length > 1;
       // A file tab's label is its basename; the full path it stands for is
       // only copyable from here.
-      const filePath = panelState?.tabs.find((tab) => tab.id === id && tab.mode === 'file')?.targetPath ?? null;
+      const filePath = targetTab?.mode === 'file' ? targetTab.targetPath ?? null : null;
       // Other regions this tab could move to, with the tab they show (an
       // empty region moves the tab alone; a filled one takes it as a tab).
       const otherLeaves = panelState ? leavesOf(panelState.layout).filter((entry) => entry.id !== leafId) : [];
@@ -705,6 +674,7 @@ export const ContextPanel: React.FC<{ leafId: string; chatCovered: boolean }> = 
       };
       return (
         <>
+          <ContextPanelOpenChatMenuItem tab={targetTab} directoryKey={directoryKey} effectiveDirectory={effectiveDirectory} />
           {filePath != null ? (
             <>
               <ContextMenuItem
@@ -781,7 +751,7 @@ export const ContextPanel: React.FC<{ leafId: string; chatCovered: boolean }> = 
         </>
       );
     },
-    [closeContextPanelTabs, directoryKey, effectiveDirectory, files, leafId, moveContextPanelTabToLeaf, panelState, runtime.platform, t],
+    [closeTabsKeepingDrafts, directoryKey, effectiveDirectory, files, leafId, moveContextPanelTabToLeaf, panelState, runtime.platform, t, tabs],
   );
 
   const header = (
@@ -799,12 +769,7 @@ export const ContextPanel: React.FC<{ leafId: string; chatCovered: boolean }> = 
             }
             setActiveContextPanelTab(directoryKey, tabID);
           }}
-          onClose={(tabID) => {
-            if (!directoryKey) {
-              return;
-            }
-            closeContextPanelTab(directoryKey, tabID);
-          }}
+          onClose={(tabID) => closeTabsKeepingDrafts([tabID])}
           onReorder={(activeTabID, overTabID) => {
             // Reordering inside this leaf: the over tab's slot in the leaf.
             if (!directoryKey || !leaf) {
@@ -913,6 +878,7 @@ export const ContextPanel: React.FC<{ leafId: string; chatCovered: boolean }> = 
         </TooltipTrigger>
         <TooltipContent side="bottom" sideOffset={6}>{t('contextPanel.region.split.column')}</TooltipContent>
         </Tooltip>
+        <ContextPanelOpenChatButton tab={activeTab} directoryKey={directoryKey} effectiveDirectory={effectiveDirectory} />
         <Tooltip>
         <TooltipTrigger asChild>
         <Button
@@ -935,7 +901,8 @@ export const ContextPanel: React.FC<{ leafId: string; chatCovered: boolean }> = 
   return (
     <section
       ref={panelRef}
-      data-context-panel="true"
+      data-context-panel="true" data-theme-part="context-panel"
+
       data-context-panel-open={isOpen ? 'true' : 'false'}
       data-region-leaf={leafId}
       tabIndex={-1}
@@ -944,7 +911,7 @@ export const ContextPanel: React.FC<{ leafId: string; chatCovered: boolean }> = 
     >
       <div
         className={cn(
-          'oc-panel-edge relative z-10 m-1 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-[10px] bg-background',
+          'oc-panel-edge relative z-10 m-1 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-[calc(10px*var(--oc-corners,1))] bg-background',
           !isOpen && 'border-dashed',
         )}
         inert={covered || undefined}

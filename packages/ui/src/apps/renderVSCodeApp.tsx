@@ -12,9 +12,13 @@ import { ThemeSystemProvider } from '@/contexts/ThemeSystemContext';
 import type { RuntimeAPIs } from '@/lib/api/types';
 import { I18nProvider } from '@/lib/i18n';
 import { VSCodeApp } from './VSCodeApp';
+import { ServerUnavailableScreen } from '@/components/connection/ServerUnavailableScreen';
+import { startServerAvailabilityWatch } from '@/lib/serverAvailability';
 import { initializeSharedPreferences } from './initializeSharedPreferences';
+import { installPenDragRelay } from '@/lib/penDragRelay';
 
 export function renderVSCodeApp(apis: RuntimeAPIs) {
+  installPenDragRelay();
   initializeSharedPreferences({ logLabel: '[vscode-main]' });
 
   const rootElement = document.getElementById('root');
@@ -23,6 +27,7 @@ export function renderVSCodeApp(apis: RuntimeAPIs) {
   }
 
   preloadMarkdownRenderer();
+  startServerAvailabilityWatch();
 
   createRoot(rootElement).render(
     <StrictMode>
@@ -34,6 +39,7 @@ export function renderVSCodeApp(apis: RuntimeAPIs) {
                 <VSCodeApp apis={apis} />
               </OpenCodeCompatibilityGate>
             </SessionAuthGate>
+            <ServerUnavailableScreen apis={apis} />
           </ThemeProvider>
         </ThemeSystemProvider>
       </I18nProvider>

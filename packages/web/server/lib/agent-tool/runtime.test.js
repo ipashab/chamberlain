@@ -8,7 +8,7 @@ import express from 'express';
 import request from 'supertest';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { createAgentToolRuntime } from './runtime.js';
+import { createAgentToolRuntime, managedPermissionRules } from './runtime.js';
 import { createOpenChamberControlService } from '../openchamber-control/service.js';
 import { createProjectContextRuntime } from '../project-context/runtime.js';
 import { createProjectIdFromPath } from '../projects/project-id.js';
@@ -81,6 +81,7 @@ const loadTools = async (dataDir, tag, hooks = {}, removed = [], namespaces = []
       },
     },
     session: {
+      ...context.session,
       hook: async (name, callback) => {
         const earlier = hooks[name];
         hooks[name] = earlier ? async (draft) => { await earlier(draft); await callback(draft); } : callback;
@@ -134,6 +135,9 @@ describe('agent tool action allowlist', () => {
     'schedule.delete',
     'schedule.toggle',
     'file.open',
+    'folder.list',
+    'folder.create',
+    'folder.move',
   ])('delegates %s to the shared control service', async (action) => {
     const { runtime, executeAction } = await createRuntime();
     const input = { action, projectId: 'project-1' };
@@ -455,7 +459,10 @@ describe('managed agent tool runtime', () => {
     const withoutKnowledge = [];
     const hooksOff = {};
     await loadTools(dataDir, 'knowledge-plan-store-off', hooksOff, [], withoutKnowledge);
-    for (const hook of ['context', 'generate']) expect(hooksOff[hook]).toBeUndefined();
+    expect(hooksOff.generate).toBeUndefined();
+    const planDraft = { agent: 'plan', messages: [reminder, prompt] };
+    await hooksOff.context?.(planDraft);
+    expect(planDraft.messages).toEqual([reminder, prompt]);
     expect(withoutKnowledge.length).toBeGreaterThan(0);
     expect(withoutKnowledge.some(({ description }) => description.includes('~/.opencode/plan'))).toBe(false);
   });
@@ -556,10 +563,8 @@ describe('managed agent tool runtime', () => {
     await prepareManagedEnv(runtime);
     const tool = await loadTools(dataDir, 'validator');
 
-    for (const entry of Object.values(tool)) {
-      expect(entry.input.properties.action.enum).toBeInstanceOf(Array);
-      expect(entry.input.properties.action).not.toHaveProperty('oneOf');
-    }
+    expect(tool.openchamber.input.properties.action.enum).toBeInstanceOf(Array);
+    for (const entry of Object.values(tool)) expect(entry.input.properties.action).not.toHaveProperty('oneOf');
   });
 
   it('declares inputs only inside parameters and lets flattened ones through', async () => {
@@ -639,6 +644,37 @@ describe('managed agent tool runtime', () => {
     const off = await loadTools(dataDir, 'workflow-tool-off');
     expect(off.openchamber_workflow).toBeUndefined();
     expect(off.openchamber_workflow_answer).toBeUndefined();
+  });
+
+  it('declares the report tool with the control tool, direct, and the managed config denies it outside sessions another agent runs', async () => {
+    const { runtime, dataDir } = await createRuntime();
+    await prepareManagedEnv(runtime, { includeControl: true });
+    const { openchamber_report: report } = await loadTools(dataDir, 'report-tool');
+    expect(report.options).toEqual({ codemode: false });
+    const parameters = report.input.properties.parameters.properties;
+    expect(Object.keys(parameters)).toEqual(['state', 'summary', 'waitingFor', 'minutes', 'question']);
+    expect(parameters.state.enum).toEqual(['done', 'waiting', 'needs-decision', 'failed']);
+    expect(managedPermissionRules({ includeControl: true, includeWorkflow: true })).toEqual([
+      { action: 'openchamber_workflow_answer', resource: '*', effect: 'deny' },
+      { action: 'openchamber_report', resource: '*', effect: 'deny' },
+    ]);
+    expect(managedPermissionRules({ includeWorkflow: true })).toEqual([{ action: 'openchamber_workflow_answer', resource: '*', effect: 'deny' }]);
+
+    // A subagent inherits the allow rule from its parent but reports to that
+    // parent, so the plugin takes the tool out of its requests.
+    const allow = [{ action: 'openchamber_report', resource: '*', effect: 'allow' }];
+    const sessions = { ses_child: { permissions: allow }, ses_sub: { data: { parentID: 'ses_child', permissions: allow } } };
+    const hooks = {};
+    await loadTools(dataDir, 'report-tool-gate', hooks, [], [], { session: { get: async ({ sessionID }) => sessions[sessionID] } });
+    const sees = async (sessionID) => {
+      const draft = { sessionID, agent: 'build', messages: [], tools: { openchamber: {}, openchamber_report: {} } };
+      await hooks.context(draft);
+      return Object.hasOwn(draft.tools, 'openchamber_report');
+    };
+    expect([await sees('ses_child'), await sees('ses_sub')]).toEqual([true, false]);
+
+    await prepareManagedEnv(runtime, { includeControl: false, includeWeb: true });
+    expect((await loadTools(dataDir, 'report-tool-off')).openchamber_report).toBeUndefined();
   });
 
   it('runs the one action of a single-action tool, reviving a call stuffed into the action as JSON', async () => {
@@ -921,7 +957,7 @@ describe('managed agent tool runtime', () => {
     await prepareManagedEnv(runtime, { includeControl: true, includeWeb: false, includeMemory: true });
     const tool = await loadTools(dataDir, 'memory');
 
-    expect(Object.keys(tool)).toEqual(['openchamber', 'openchamber_memory', 'openchamber_team', 'openchamber_tracker', 'openchamber_contacts', 'openchamber_backlog']);
+    expect(Object.keys(tool)).toEqual(['openchamber', 'openchamber_report', 'openchamber_memory', 'openchamber_team', 'openchamber_tracker', 'openchamber_contacts', 'openchamber_backlog']);
     expect(Object.keys(tool.openchamber_memory.input.properties.parameters.properties).sort())
       .toEqual(['body', 'memoryId', 'scope', 'title', 'type']);
     // Memory inputs must not leak into the control tool's schema, which the
@@ -934,7 +970,7 @@ describe('managed agent tool runtime', () => {
     await prepareManagedEnv(runtime, { includeControl: true, includeWeb: false, includeMemory: false });
     const tool = await loadTools(dataDir, 'nomemory');
 
-    expect(Object.keys(tool)).toEqual(['openchamber', 'openchamber_team', 'openchamber_tracker', 'openchamber_contacts', 'openchamber_backlog']);
+    expect(Object.keys(tool)).toEqual(['openchamber', 'openchamber_report', 'openchamber_team', 'openchamber_tracker', 'openchamber_contacts', 'openchamber_backlog']);
   });
 
   it('injects the plugin when memory is the only tool left on', async () => {
@@ -950,14 +986,14 @@ describe('managed agent tool runtime', () => {
     await prepareManagedEnv(runtime, { includeControl: true, includeWeb: false, includeMemory: false, includeNotify: true });
     const tool = await loadTools(dataDir, 'notify');
 
-    expect(Object.keys(tool)).toEqual(['openchamber', 'openchamber_notify', 'openchamber_team', 'openchamber_tracker', 'openchamber_contacts', 'openchamber_backlog']);
+    expect(Object.keys(tool)).toEqual(['openchamber', 'openchamber_report', 'openchamber_notify', 'openchamber_team', 'openchamber_tracker', 'openchamber_contacts', 'openchamber_backlog']);
     expect(Object.keys(tool.openchamber_notify.input.properties.parameters.properties).sort())
       .toEqual(['body', 'showWhenFocused', 'title']);
     expect(Object.keys(tool.openchamber.input.properties.parameters.properties)).not.toContain('showWhenFocused');
 
     const { runtime: plain, dataDir: plainDir } = await createRuntime();
     await prepareManagedEnv(plain, { includeControl: true, includeWeb: false, includeMemory: false });
-    expect(Object.keys(await loadTools(plainDir, 'nonotify'))).toEqual(['openchamber', 'openchamber_team', 'openchamber_tracker', 'openchamber_contacts', 'openchamber_backlog']);
+    expect(Object.keys(await loadTools(plainDir, 'nonotify'))).toEqual(['openchamber', 'openchamber_report', 'openchamber_team', 'openchamber_tracker', 'openchamber_contacts', 'openchamber_backlog']);
   });
 
   it('exposes image generation as its own tool only when switched on, never behind Code Mode', async () => {
@@ -965,7 +1001,7 @@ describe('managed agent tool runtime', () => {
     await prepareManagedEnv(runtime, { includeControl: true, includeWeb: false, includeMemory: false, includeImage: true });
     const tool = await loadTools(dataDir, 'image');
 
-    expect(Object.keys(tool)).toEqual(['openchamber', 'openchamber_team', 'openchamber_tracker', 'openchamber_contacts', 'openchamber_backlog', 'openchamber_image']);
+    expect(Object.keys(tool)).toEqual(['openchamber', 'openchamber_report', 'openchamber_team', 'openchamber_tracker', 'openchamber_contacts', 'openchamber_backlog', 'openchamber_image']);
     expect(Object.keys(tool.openchamber_image.input.properties.parameters.properties).sort())
       .toEqual(['aspect', 'count', 'images', 'path', 'prompt', 'resolution']);
     expect(tool.openchamber_image.options).toEqual({ codemode: false });
@@ -1110,7 +1146,7 @@ describe('managed agent tool runtime', () => {
 
     // The fork tools ship always (they are inert outside their feature), so
     // they ride along here too, beside upstream's render tool.
-    expect(Object.keys(tool)).toEqual(['openchamber', 'openchamber_team', 'openchamber_tracker', 'openchamber_contacts', 'openchamber_backlog', 'openchamber_render']);
+    expect(Object.keys(tool)).toEqual(['openchamber', 'openchamber_report', 'openchamber_team', 'openchamber_tracker', 'openchamber_contacts', 'openchamber_backlog', 'openchamber_render']);
     expect(Object.keys(tool.openchamber_render.input.properties.parameters.properties).sort()).toEqual(['answerLater', 'awaitAnswer', 'html', 'title', 'ui']);
     expect(tool.openchamber_render.input.properties.parameters.properties.answerLater.type).toBe('boolean');
     // It names the clients that cannot answer such a page, and where the question must be.
@@ -1419,16 +1455,17 @@ describe('managed agent tool runtime', () => {
 
     // Team Mode ships on for every session (the tool is inert outside a team),
     // so the fork's team tool rides along here too.
-    expect(Object.keys(tools)).toEqual(['openchamber', 'openchamber_schedule', 'openchamber_team', 'openchamber_tracker', 'openchamber_contacts', 'openchamber_backlog']);
+    expect(Object.keys(tools)).toEqual(['openchamber', 'openchamber_report', 'openchamber_schedule', 'openchamber_team', 'openchamber_tracker', 'openchamber_contacts', 'openchamber_backlog']);
     const scheduleActions = tools.openchamber_schedule.input.properties.action.enum;
     expect(scheduleActions).toEqual(['schedule.list', 'schedule.create', 'schedule.update', 'schedule.run', 'schedule.delete', 'schedule.toggle']);
     expect(tools.openchamber.input.properties.action.enum.filter((action) => action.startsWith('schedule.'))).toEqual([]);
     const scheduleParameters = tools.openchamber_schedule.input.properties.parameters.properties;
     expect(Object.keys(scheduleParameters)).toEqual(expect.arrayContaining(['taskId', 'daily', 'cron', 'prompt', 'model', 'projectId']));
-    for (const field of ['taskId', 'daily', 'cron', 'disabled', 'targetSessionId']) {
+    for (const field of ['taskId', 'daily', 'cron', 'disabled', 'targetSessionId', 'permissionAutoAccept']) {
       expect(tools.openchamber.input.properties.parameters.properties).not.toHaveProperty(field);
     }
     expect(scheduleParameters.disabled.type).toBe('boolean');
+    expect(scheduleParameters.permissionAutoAccept.type).toBe('boolean');
     for (const field of ['runInWorktree', 'baseBranch', 'cleanupWorktree']) {
       expect(scheduleParameters).toHaveProperty(field);
       expect(tools.openchamber.input.properties.parameters.properties).not.toHaveProperty(field);
@@ -1436,6 +1473,12 @@ describe('managed agent tool runtime', () => {
     expect(scheduleParameters.runInWorktree.type).toBe('boolean');
     expect(scheduleParameters.cleanupWorktree.type).toBe('boolean');
     expect(scheduleParameters.baseBranch.type).toBe('string');
+    // A new session without an agent takes the configured default, which can be
+    // plan, so a dispatched or scheduled worker that edits files is told to pass build.
+    for (const parameters of [tools.openchamber.input.properties.parameters.properties, scheduleParameters]) {
+      expect(parameters.agent.description).toContain('which can be plan; pass build for a task that edits files');
+      expect(parameters.agent.description).not.toContain('Default: build');
+    }
 
     await runtime.materializePlugin({ includeControl: true, includeSchedule: false });
     expect(await loadTools(dataDir, 'schedule-disabled')).not.toHaveProperty('openchamber_schedule');
@@ -1513,6 +1556,7 @@ describe('managed agent tool runtime', () => {
       'openchamber_memory',
       'openchamber_notify',
       'openchamber_render',
+      'openchamber_report',
       'openchamber_schedule',
       'openchamber_team',
       'openchamber_tracker',
@@ -1711,7 +1755,7 @@ describe('managed agent tool runtime', () => {
     const { runtime, dataDir } = await createRuntime();
     await prepareManagedEnv(runtime, { includeControl: true, includeSchedule: true, includeWeb: true, includeMemory: true, includeKnowledge: true, includeNotify: true, includeRender: true });
     const namespaces = [];
-    const { openchamber_render: render, ...behindExecute } = await loadTools(dataDir, 'codemode', {}, [], namespaces);
+    const { openchamber_render: render, openchamber_report: report, ...behindExecute } = await loadTools(dataDir, 'codemode', {}, [], namespaces);
     // The fork's always-on tools (team, tracker, contacts, backlog) sit
     // behind Code Mode like the rest of theirs.
     const names = ['openchamber', 'openchamber_backlog', 'openchamber_contacts', 'openchamber_knowledge', 'openchamber_memory', 'openchamber_notify', 'openchamber_schedule', 'openchamber_team', 'openchamber_tracker', 'openchamber_web'];
@@ -1720,6 +1764,7 @@ describe('managed agent tool runtime', () => {
       expect(tool.options).toEqual({ codemode: true });
     }
     expect(render.options).toEqual({ codemode: false });
+    expect(report.options).toEqual({ codemode: false });
     // Names stay as they are; each tool gets a namespace of its own name, so
     // its catalog row says what it is even when the catalog lists none of it.
     expect(namespaces.map((namespace) => namespace.name).sort()).toEqual(names);
