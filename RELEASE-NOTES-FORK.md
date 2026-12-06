@@ -1,15 +1,49 @@
 # OpenChamber fork release notes
 
-**Base:** upstream `openchamber/openchamber` @ `1c08802116` (v2.8.1), merged
-whole. The fork numbers its own patches on top with the `forkN` marker —
-`2.8.1-fork1` on `v2.8.1`, `2.8.0-fork1` on `v2.8.0`, `2.7.3-fork1` on `v2.7.3`, `2.7.1-fork1` on `v2.7.1`, `2.7.0-fork1` on `v2.7.0`, `2.6.0-fork3`, `2.6.0-fork2` and `2.6.0-fork1` on `v2.6.0`, `2.5.3-fork2` and `2.5.3-fork1` on `2.5.3`,
-`2.5.2-fork1` on `v2.5.2`, and before that
+**Base:** upstream `openchamber/openchamber` @ v2.9.0 (`6689c0388b`,
+`v2.8.2` and `v2.9.0` merged whole). The fork numbers its own patches on top
+with the `forkN` marker — `2.9.0-fork1` on `v2.9.0`, `2.8.1-fork1` on `v2.8.1`, `2.8.0-fork1` on `v2.8.0`, `2.7.3-fork1` on `v2.7.3`, `2.7.1-fork1` on `v2.7.1`, `2.7.0-fork1` on `v2.7.0`, `2.6.0-fork3`, `2.6.0-fork2` and `2.6.0-fork1` on `v2.6.0`, `2.5.3-fork2` and `2.5.3-fork1` on `2.5.3`, `2.5.2-fork1` on `v2.5.2`, and before that
 `2.5.0-forkN` on `2.5.0` (`ad73d11a6`, merged whole in `594d0d09f`), then
 earlier tags below. Each release's notes below carry only that release's
 changes; `fork1` sections are that base's whole fork delta, so their
 base-move section names the upstream highlights and the release's own
 section the fork's work. The upstream releases' own notes live whole in
-`changelog/` — `2.8.1.md`, `2.7.3.md`, `2.7.2.md`, `2.7.1.md`, `2.7.0.md`, `2.6.0.md`, `2.5.3.md`, `2.5.2.md`, `2.5.1.md` and down.
+`changelog/` — `2.9.0.md`, `2.8.2.md`, `2.8.1.md`, `2.7.3.md`, `2.7.2.md`, `2.7.1.md`, `2.7.0.md`, `2.6.0.md`, `2.5.3.md`, `2.5.2.md`, `2.5.1.md` and down.
+
+---
+
+## `2.9.0-fork1` — upstream `v2.9.0` whole: agents keep working after you quit, and the chat shows its speed
+
+**The base moves to upstream `v2.9.0`** (`v2.8.2` taken with it, whole).
+**Agents keep working after you quit**: the server runs as its own process,
+so agents, schedules, terminals and remote access go on with the app closed.
+**Saved workflows can start on their own and stop to ask you** — on a
+schedule, a pull request or extension event, or a webhook from GitHub,
+GitLab, Linear, Sentry, Stripe, Slack or any other service — and a question
+they ask waits for your answer across restarts and updates. The app opens
+much faster (`v2.8.2`), the text you read stays still while a reply streams,
+custom themes can set a background picture, fonts and each part of the
+window and change with the session's activity or the time of day, each lead
+gets its own bot face and color, the session's cost sits beside its context
+usage, Safety net checks every command and call even without permission
+rules, and the fork's context panel and regions ride their own layouts as
+before — upstream's zone redesign (ZonePane, the zone return stack,
+SourcesBoard's repository focus, the git badge) stays out with the rest of
+the zone era.
+
+**The fork adds the answer's speed to the chat itself.** The footer of a
+finished reply now shows `~N tok/s` next to the turn duration — the speed
+at which the answer's text arrived, with the whole-turn figure (which tool
+calls stretch far lower) in its tooltip. An unfinished turn hides the
+number rather than show a rate that still has to grow, and a reloaded
+reply shows nothing: its timestamps no longer measure the stream. The
+panel's Turn stats keeps both figures as before.
+
+**The fork's own decisions survive the merge.** The spare-model chain that
+picks up a stopped session, the Chamberlain flavor packaging and the
+version `2.9.0-fork1` are as they were. One upstream defect is fixed on
+the way in: the managed-config-file test expected five plugins where the
+tag ships six.
 
 ---
 
