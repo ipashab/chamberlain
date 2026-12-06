@@ -1,3 +1,4 @@
+import type { TurnThroughput } from '../../work-status/telemetry';
 import type { Message, Part } from '@/lib/opencode/model';
 
 export interface ChatMessageEntry {
@@ -112,4 +113,5 @@ export interface TurnGroupingContext {
     userMessageCreatedAt?: number;
     assistantVariant?: string;
     isWorking: boolean;
+    turnThroughput?: TurnThroughput;
 }

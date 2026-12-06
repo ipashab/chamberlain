@@ -18,6 +18,7 @@ export function createAssistantFacts(root: HTMLElement) {
     const modelLabel = el('span', 'truncate', { 'data-fact-model': 'true' });
     const agent = el('span', 'message-footer__fact', { 'data-fact-priority': '1' });
     const duration = el('span', 'message-footer__fact tabular-nums', { 'data-slot': 'tooltip-trigger' });
+    const speed = el('span', 'message-footer__fact tabular-nums', { 'data-fact-speed': 'true', 'data-slot': 'tooltip-trigger' });
     const separator = () => {
         const dot = el('span', 'opacity-60', { 'aria-hidden': 'true' });
         dot.textContent = '·';
@@ -25,7 +26,9 @@ export function createAssistantFacts(root: HTMLElement) {
     };
     const agentText = document.createTextNode('');
     const durationText = document.createTextNode('');
+    const speedText = document.createTextNode('');
     const durationDot = separator();
+    const speedDot = separator();
     agent.append(separator(), agentText);
     let release: (() => void) | undefined;
     let logoIsland: IslandHandle | undefined;
@@ -86,7 +89,7 @@ export function createAssistantFacts(root: HTMLElement) {
     }
 
     return {
-        update(info: { modelName?: string; provider?: string; agentName?: string; effort?: string; duration?: string; timestamp: string | null }, context: NativeContext) {
+        update(info: { modelName?: string; provider?: string; agentName?: string; effort?: string; duration?: string; timestamp: string | null; speed?: string | null; speedTooltip?: string | null }, context: NativeContext) {
             const t = context.i18n.t;
             if (info.modelName) {
                 updateLogo(info.provider, info.agentName, context);
@@ -106,7 +109,17 @@ export function createAssistantFacts(root: HTMLElement) {
                 syncChildren(duration, info.modelName || info.agentName ? [durationDot, durationText] : [durationText]);
                 syncAttribute(duration, 'data-row-tooltip', info.timestamp ?? undefined);
             }
-            const nodes = [info.modelName ? model : null, info.agentName ? agent : null, info.duration ? duration : null];
+            if (info.speed) {
+                syncText(speedText, info.speed);
+                syncChildren(speed, info.modelName || info.agentName || info.duration ? [speedDot, speedText] : [speedText]);
+                syncAttribute(speed, 'data-row-tooltip', info.speedTooltip ?? undefined);
+            }
+            const nodes = [
+                info.modelName ? model : null,
+                info.agentName ? agent : null,
+                info.duration ? duration : null,
+                info.speed ? speed : null,
+            ];
             syncChildren(root, nodes.filter((node) => node !== null));
             if (!release) {
                 release = observeFactsResizes(root);

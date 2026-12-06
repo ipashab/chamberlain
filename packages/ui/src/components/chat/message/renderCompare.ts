@@ -207,6 +207,8 @@ export const areRelevantTurnGroupingContextsEqual = (
   if (left.hasReasoning !== right.hasReasoning) return false;
   if (left.userMessageCreatedAt !== right.userMessageCreatedAt) return false;
   if (left.assistantVariant !== right.assistantVariant) return false;
+  if (left.turnThroughput?.responseTokensPerSecond !== right.turnThroughput?.responseTokensPerSecond) return false;
+  if (left.turnThroughput?.tokensPerSecond !== right.turnThroughput?.tokensPerSecond) return false;
 
   const headerRelevant = left.headerMessageId === messageId || right.headerMessageId === messageId;
   if (headerRelevant && left.headerMessageId !== right.headerMessageId) {

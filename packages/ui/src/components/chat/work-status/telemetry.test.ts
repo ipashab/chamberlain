@@ -1,6 +1,9 @@
 import { describe, expect, test } from 'bun:test';
 import type { AssistantMessage, Part, SyntheticMessage, TextPart, TokenUsageInfo, UserMessage } from '@/lib/opencode/model';
-import { formatTelemetryDuration, formatTelemetryTokens, formatThroughputRate, getLatestCompletedTurnStats, mergeTimeIntervals, sumIntervalsDuration } from './telemetry';
+import {
+  describeTurnThroughput, formatTelemetryDuration, formatTelemetryTokens, formatThroughputRate,
+  getLatestCompletedTurnStats, getTurnThroughput, mergeTimeIntervals, sumIntervalsDuration,
+} from './telemetry';
 
 const user: UserMessage = { id: 'u1', sessionID: 'session-1', role: 'user', time: { created: 0 } };
 const baseTokens = (): TokenUsageInfo => ({ input: 100, output: 100, reasoning: 0, cache: { read: 0, write: 0 } });
@@ -299,5 +302,42 @@ describe('turn telemetry', () => {
     expect(getLatestCompletedTurnStats(turn(missingUsage, parts))?.responseTokensPerSecond).toBeNull();
     expect(getLatestCompletedTurnStats(turn(assistant({ error: { type: 'MessageAbortedError', message: 'Stopped' } }), parts))?.responseTokensPerSecond).toBeNull();
     expect(getLatestCompletedTurnStats(turn(assistant({ time: { created: NaN, completed: 5000 } }), parts))?.responseTokensPerSecond).toBeNull();
+  });
+});
+
+describe('turn throughput in the message footer', () => {
+  const reply = (start: number, end: number): TextPart => ({
+    ...text(start), text: 'Final reply', time: { start, end },
+  });
+
+  test('measures the answer speed and the whole-turn speed of one step', () => {
+    const records = turn(assistant({ time: { created: 1000, completed: 5000 }, tokens: { input: 100, output: 200, reasoning: 0, cache: { read: 0, write: 0 } } }), [reply(1500, 4000)]);
+    // 200 tokens over the 2.5s the text took to arrive, and over the 4s the
+    // model held the step once tools are removed.
+    expect(getTurnThroughput(records)).toEqual({ responseTokensPerSecond: 80, tokensPerSecond: 50 });
+  });
+
+  test('says nothing while a step of the turn is still open', () => {
+    expect(getTurnThroughput(turn(assistant({ time: { created: 1000 } }), [reply(1500, 2000)]))).toBeNull();
+    expect(getTurnThroughput([{ info: user, parts: [] }])).toBeNull();
+  });
+
+  test('says nothing about a reloaded answer, whose stream was never measured', () => {
+    // A reload stamps text with the step's own created and completed stamps.
+    const records = turn(assistant(), [reply(1000, 5000)]);
+    expect(getTurnThroughput(records)).toBeNull();
+  });
+
+  test('words the fact as the answer speed and keeps the turn speed in its tooltip', () => {
+    const t = (key: string) => key;
+    expect(describeTurnThroughput(undefined, t)).toEqual({ speed: null, tooltip: null });
+    expect(describeTurnThroughput({ responseTokensPerSecond: null, tokensPerSecond: 50 }, t)).toEqual({ speed: null, tooltip: null });
+    expect(describeTurnThroughput({ responseTokensPerSecond: 80, tokensPerSecond: null }, t)).toEqual({
+      speed: '~80 tok/s', tooltip: 'chat.workStatus.telemetry.responseSpeed ~80 tok/s',
+    });
+    expect(describeTurnThroughput({ responseTokensPerSecond: 80, tokensPerSecond: 50 }, t)).toEqual({
+      speed: '~80 tok/s',
+      tooltip: 'chat.workStatus.telemetry.responseSpeed ~80 tok/s · chat.workStatus.telemetry.speed ~50 tok/s',
+    });
   });
 });

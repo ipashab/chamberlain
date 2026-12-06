@@ -85,6 +85,7 @@ const turn: TurnGroupingContext = {
     turnId: 'prompt', snapshotTurnId: 'prompt', isFirstAssistantInTurn: true, isLastAssistantInTurn: true,
     isLatestTurn: true, isWorking: false, hasTools: false, hasReasoning: false,
     opensAnswerText: true, userMessageCreatedAt: created - 2_000,
+    turnThroughput: { responseTokensPerSecond: 80, tokensPerSecond: 50 },
 };
 const text = (value: string, id = 'text', settled = true): TextPart => ({
     ...record, type: 'text', id, text: value, time: { start: created, end: settled ? completed : undefined },
@@ -249,6 +250,24 @@ async function compare(value: AssistantMessageInput, surface?: ChatSurfaceMode) 
     const { react, native } = await draw(value, surface);
     expect(markup(native)).toBe(markup(react));
 }
+
+test('the finished turn shows its answer speed in both renderers', async () => {
+    const { react, native } = await draw(assistant());
+    for (const root of [react, native]) {
+        expect(root.querySelector('[data-fact-speed]')?.textContent).toContain('~80 tok/s');
+    }
+    // The slower whole-turn figure travels with the fact: the native renderer
+    // hands it to the tooltip hub, React renders it when the fact is hovered.
+    expect(native.querySelector('[data-fact-speed]')?.getAttribute('data-row-tooltip')).toContain('~50 tok/s');
+    expect(markup(native)).toBe(markup(react));
+});
+
+test('a turn whose answer was never streamed shows no speed', async () => {
+    const { react, native } = await draw({ ...assistant(), turnGroupingContext: { ...turn, turnThroughput: undefined } });
+    expect(native.querySelector('[data-fact-speed]')).toBeNull();
+    expect(react.querySelector('[data-fact-speed]')).toBeNull();
+    expect(markup(native)).toBe(markup(react));
+});
 
 test('completed answer includes duration, action buttons and native file pills', async () => {
     const value = { ...assistant(), turnGroupingContext: {

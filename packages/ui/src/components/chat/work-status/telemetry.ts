@@ -2,6 +2,7 @@ import type { Message, Part } from '@/lib/opencode/model';
 import { isConversationRole } from '@/lib/opencode/model';
 import { computeCacheHitRate } from '@/stores/utils/tokenUtils';
 import { formatMinutesOrHours } from '@/lib/timeFormat';
+import type { I18nParams } from '@/lib/i18n';
 
 type SessionMessageRecord = {
   info: Message;
@@ -210,6 +211,61 @@ function calculateCompletedStepStats(record: SessionMessageRecord): CompletedSte
   };
 }
 
+export type TurnThroughput = {
+  responseTokensPerSecond: number | null;
+  tokensPerSecond: number | null;
+};
+
+export type TurnThroughputWords = {
+  speed: string | null;
+  tooltip: string | null;
+};
+
+function throughputFromTotals(
+  generatedTokens: number | null,
+  llmDurationMs: number | null,
+  lastReply: SessionMessageRecord,
+): TurnThroughput {
+  return {
+    responseTokensPerSecond: calculateResponseTokenRate(lastReply),
+    tokensPerSecond: generatedTokens !== null && llmDurationMs !== null
+      ? tokenRate(generatedTokens, llmDurationMs)
+      : null,
+  };
+}
+
+export function getTurnThroughput(records: readonly SessionMessageRecord[]): TurnThroughput | null {
+  const steps = records.filter((record) => record.info.role === 'assistant');
+  if (steps.length === 0) return null;
+
+  let generatedTokens: number | null = 0;
+  let llmDurationMs: number | null = 0;
+  for (const step of steps) {
+    const stats = calculateCompletedStepStats(step);
+    if (!stats) return null;
+    generatedTokens = add(generatedTokens, add(stats.outputTokens, stats.reasoningTokens));
+    llmDurationMs = add(llmDurationMs, stats.adjustedLlmDurationMs);
+  }
+
+  const throughput = throughputFromTotals(generatedTokens, llmDurationMs, steps[steps.length - 1]);
+  return throughput.responseTokensPerSecond === null ? null : throughput;
+}
+
+export function describeTurnThroughput(
+  throughput: TurnThroughput | undefined,
+  t: (key: 'chat.workStatus.telemetry.responseSpeed' | 'chat.workStatus.telemetry.speed', params?: I18nParams) => string,
+): TurnThroughputWords {
+  const response = throughput?.responseTokensPerSecond ?? null;
+  if (response === null) return { speed: null, tooltip: null };
+  const speed = formatThroughputRate(response);
+  const wholeTurn = throughput?.tokensPerSecond ?? null;
+  const lines = [
+    `${t('chat.workStatus.telemetry.responseSpeed')} ${speed}`,
+    wholeTurn === null ? null : `${t('chat.workStatus.telemetry.speed')} ${formatThroughputRate(wholeTurn)}`,
+  ];
+  return { speed, tooltip: lines.filter(Boolean).join(' · ') };
+}
+
 const lastConversationIndex = (records: readonly SessionMessageRecord[], end: number): number => {
   for (let i = end - 1; i >= 0; i -= 1) {
     if (isConversationRole(records[i].info.role)) return i;
@@ -305,9 +361,11 @@ function calculateTurnStats(
   const avgFirstOutputMs = totalFirstOutput === null ? null : totalFirstOutput / stepStatsList.length;
 
   const totalGeneratedTokens = add(totalOutputTokens, totalReasoningTokens);
-  const tokensPerSecond = totalGeneratedTokens !== null && totalLlmDurationMs !== null
-    ? tokenRate(totalGeneratedTokens, totalLlmDurationMs)
-    : null;
+  const throughput = throughputFromTotals(
+    totalGeneratedTokens,
+    totalLlmDurationMs,
+    records[lastCompletedAssistantIdx],
+  );
 
   const cacheHit = totalInputTokens !== null && totalCacheReadTokens !== null && totalCacheWriteTokens !== null ? computeCacheHitRate({
     input: totalInputTokens,
@@ -323,8 +381,8 @@ function calculateTurnStats(
     totalToolDurationMs,
     avgTtftMs,
     avgFirstOutputMs,
-    tokensPerSecond,
-    responseTokensPerSecond: calculateResponseTokenRate(records[lastCompletedAssistantIdx]),
+    tokensPerSecond: throughput.tokensPerSecond,
+    responseTokensPerSecond: throughput.responseTokensPerSecond,
     inputTokens: totalInputTokens,
     outputTokens: totalOutputTokens,
     reasoningTokens: totalReasoningTokens,

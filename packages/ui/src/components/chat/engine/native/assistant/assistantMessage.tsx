@@ -9,6 +9,7 @@ import type { MessageSlice } from '../../../lib/turns/timelineRows';
 import type { ChatMessageEntry, TurnGroupingContext } from '../../../lib/turns/types';
 import { INLINE_MESSAGE_ACTIONS_CLASS_NAME } from '../../../message/body/messageBodyStyles';
 import { copyAssistantText } from '../../../message/copyAssistantText';
+import { describeTurnThroughput } from '../../../work-status/telemetry';
 import { isHiddenUserMessage } from '../../../message/hiddenUserMessage';
 import { deriveMessageRole } from '../../../message/messageRole';
 import { filterVisibleParts, isEmptyTextPart } from '../../../message/partUtils';
@@ -215,7 +216,8 @@ export function createNativeAssistantMessage(initial: AssistantMessageInput, ini
         const duration = stop && completedAt !== undefined && userCreatedAt !== undefined && completedAt > userCreatedAt
             ? formatDuration(completedAt - userCreatedAt) : undefined;
         const effort = variant && !['default', 'none'].includes(variant.toLowerCase()) ? variant[0].toLowerCase() + variant.slice(1) : undefined;
-        footer?.facts.update({ modelName: displayModel, provider: displayProvider, agentName: displayAgent, effort, duration, timestamp }, context);
+        const { speed, tooltip: speedTooltip } = describeTurnThroughput(turn?.turnThroughput, context.i18n.t);
+        footer?.facts.update({ modelName: displayModel, provider: displayProvider, agentName: displayAgent, effort, duration, timestamp, speed, speedTooltip }, context);
         const parent = footer?.actions ?? actionSlot;
         if (parent) controls.update({ row: input, context, parent, footer: Boolean(footer), sheet: Boolean(footer && touchActions),
             copyable: completed && hasText, parts: renderableParts, timestamp });

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { earlierAssistantText } from '../lib/turns/earlierAssistantText';
 import { isEmptyTextPart } from '../message/partUtils';
+import { getTurnThroughput } from '../work-status/telemetry';
 import type { ChatMessageEntry, TurnGroupingContext, TurnRecord } from '../lib/turns/types';
 import type { StreamPhase } from '../message/types';
 
@@ -26,6 +27,7 @@ type TurnMessageState = {
         changedFiles: TurnRecord['changedFiles'];
         userMessageCreatedAt: number | undefined;
         assistantVariant: string | undefined;
+        turnThroughput: TurnGroupingContext['turnThroughput'];
     };
 };
 
@@ -62,6 +64,10 @@ const buildTurnMessageState = (turn: TurnRecord, activeStreamingMessageId: strin
             break;
         }
     }
+    const lastAssistant = assistantMessages[assistantMessages.length - 1];
+    const turnThroughput = lastAssistant && isAssistantMessageCompleted(lastAssistant)
+        ? getTurnThroughput(assistantMessages) ?? undefined
+        : undefined;
     return {
         streamingAssistantMessageId,
         earlierText: earlierAssistantText(assistantMessages),
@@ -76,6 +82,7 @@ const buildTurnMessageState = (turn: TurnRecord, activeStreamingMessageId: strin
             changedFiles: turn.changedFiles,
             userMessageCreatedAt: userCreatedAt,
             assistantVariant,
+            turnThroughput,
         },
     };
 };

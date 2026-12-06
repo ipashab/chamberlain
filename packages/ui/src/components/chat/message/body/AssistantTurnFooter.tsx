@@ -7,6 +7,7 @@ import { Icon } from '@/components/icon/Icon';
 import { ProviderLogo } from '@/components/ui/ProviderLogo';
 import type { TurnGroupingContext } from '../../lib/turns/types';
 import { useI18n } from '@/lib/i18n';
+import { describeTurnThroughput } from '../../work-status/telemetry';
 import { AgentModelIcon } from './AgentModelIcon';
 import { MESSAGE_FOOTER_CONTAINER_STYLE } from './messageBodyStyles';
 import { TurnChangedFilePills } from './TurnChangedFilePills';
@@ -50,6 +51,7 @@ export const AssistantTurnFooter = ({
     footerSheetActions: FooterSheetAction[];
 }) => {
     const { t } = useI18n();
+    const { speed: rateText, tooltip: rateTooltip } = describeTurnThroughput(turnGroupingContext?.turnThroughput, t);
     const facts = <>
         {footerModelName ? (
             <Tooltip>
@@ -91,6 +93,17 @@ export const AssistantTurnFooter = ({
                     </span>
                 </TooltipTrigger>
                 {footerTimestamp ? <TooltipContent sideOffset={6}>{footerTimestamp}</TooltipContent> : null}
+            </Tooltip>
+        ) : null}
+        {rateText ? (
+            <Tooltip>
+                <TooltipTrigger asChild>
+                    <span data-fact-speed className="message-footer__fact tabular-nums">
+                        {footerModelName || footerAgentName || turnDurationText ? <span className="opacity-60" aria-hidden>·</span> : null}
+                        {rateText}
+                    </span>
+                </TooltipTrigger>
+                {rateTooltip ? <TooltipContent sideOffset={6}>{rateTooltip}</TooltipContent> : null}
             </Tooltip>
         ) : null}
     </>;

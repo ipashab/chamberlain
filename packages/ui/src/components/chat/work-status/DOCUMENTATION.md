@@ -120,6 +120,19 @@ own data fetching and reconciliation; the layout's right slot owns column width.
 
 ## Decisions
 
+### Why the footer's speed fact shows the answer rate and not the turn rate
+
+The message footer asks `getTurnThroughput` for the two rates of the finished
+turn and `describeTurnThroughput` words them for both footer renderers. The
+visible fact is the answer's delivery rate — the text the user waited for —
+while the whole-turn rate, which tool calls stretch far lower, sits in the
+fact's tooltip. Swapping them would let a tool-heavy turn advertise a speed
+its text never had, the same substitution the panel refuses. An unfinished
+step hides the fact rather than show a rate that still has to grow, and a
+reloaded reply shows no fact at all: its part timestamps no longer measure
+the stream, so its whole-turn figure would pass a different number off as the
+answer's speed.
+
 ### Why the monthly total is found by its window key and not by row order
 
 The Usage page shows the monthly total and its category rows beside a cap, so a
