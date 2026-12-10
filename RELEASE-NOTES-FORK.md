@@ -1,14 +1,46 @@
 # OpenChamber fork release notes
 
-**Base:** upstream `openchamber/openchamber` @ v2.9.0 (`6689c0388b`,
-`v2.8.2` and `v2.9.0` merged whole). The fork numbers its own patches on top
-with the `forkN` marker — `2.9.0-fork1` on `v2.9.0`, `2.8.1-fork1` on `v2.8.1`, `2.8.0-fork1` on `v2.8.0`, `2.7.3-fork1` on `v2.7.3`, `2.7.1-fork1` on `v2.7.1`, `2.7.0-fork1` on `v2.7.0`, `2.6.0-fork3`, `2.6.0-fork2` and `2.6.0-fork1` on `v2.6.0`, `2.5.3-fork2` and `2.5.3-fork1` on `2.5.3`, `2.5.2-fork1` on `v2.5.2`, and before that
+**Base:** upstream `openchamber/openchamber` @ v2.9.1 (`c772f82e2e`,
+`v2.9.1` merged whole). The fork numbers its own patches on top
+with the `forkN` marker — `2.9.1-fork1` on `v2.9.1`, `2.9.0-fork1` on `v2.9.0`, `2.8.1-fork1` on `v2.8.1`, `2.8.0-fork1` on `v2.8.0`, `2.7.3-fork1` on `v2.7.3`, `2.7.1-fork1` on `v2.7.1`, `2.7.0-fork1` on `v2.7.0`, `2.6.0-fork3`, `2.6.0-fork2` and `2.6.0-fork1` on `v2.6.0`, `2.5.3-fork2` and `2.5.3-fork1` on `2.5.3`, `2.5.2-fork1` on `v2.5.2`, and before that
 `2.5.0-forkN` on `2.5.0` (`ad73d11a6`, merged whole in `594d0d09f`), then
 earlier tags below. Each release's notes below carry only that release's
 changes; `fork1` sections are that base's whole fork delta, so their
 base-move section names the upstream highlights and the release's own
 section the fork's work. The upstream releases' own notes live whole in
-`changelog/` — `2.9.0.md`, `2.8.2.md`, `2.8.1.md`, `2.7.3.md`, `2.7.2.md`, `2.7.1.md`, `2.7.0.md`, `2.6.0.md`, `2.5.3.md`, `2.5.2.md`, `2.5.1.md` and down.
+`changelog/` — `2.9.1.md`, `2.9.0.md`, `2.8.2.md`, `2.8.1.md`, `2.7.3.md`, `2.7.2.md`, `2.7.1.md`, `2.7.0.md`, `2.6.0.md`, `2.5.3.md`, `2.5.2.md`, `2.5.1.md` and down.
+
+---
+
+## `2.9.1-fork1` — upstream `v2.9.1` whole: the panel rail docks at the bottom edge, and streaming replies keep the view following
+
+**The base moves to upstream `v2.9.1`.** **The panel rail docks along the
+bottom edge** — Settings > General > Panel rail position — so panels sit
+under the chat on portrait monitors and in narrow windows. In this fork the
+dock moves the rail alone: the regions on screen keep their places, and
+switching the dock never rebuilds a tree. **Chat follows a streaming reply
+again**, and a session with unread replies opens at the first unread one.
+**Usage keeps a local history**: daily or weekly totals across providers,
+models and projects, with cost estimates where a provider reports none.
+**Notifications say when work looks done or the agent waits on you.** The
+model picker gains a sortable provider rail and **inline thinking levels**
+— the fork's fallback-model chain picks through the same selectors.
+Linear themes arrive; VS Code can open chats as editor tabs beside the
+code; a shared-pages Waiting for answers section lists every page still
+waiting on a recipient; saved plans run on several models at once from
+their Implement menu; the bundled server carries ripgrep so searches need
+no first-run download, and the relay requires a paired device token even
+with no UI password set. Bundled OpenCode 2.4.6, Electron 45.6.1.
+
+**The fork's own decisions survive the merge.** The region tree, the fork's
+tools (team, tracker, contacts, backlog, debugger), the spare-model chain,
+the Chamberlain flavor packaging and the version `2.9.1-fork1` are as they
+were. The zone era stays out with the rest of the 2.9.0 decisions — no
+zone drag, no drop overlays, no zone return stack. Three settlements ride
+along with the merge: the debugger tool's actions joined the shared
+parameter allowlist the new tool validation reads, the layout tree reads
+the placement record through its widened type (the rail's dock is an entry
+of it), and the ru bootstrap screen speaks the two new startup strings.
 
 ---
 
