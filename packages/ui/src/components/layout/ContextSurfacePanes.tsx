@@ -48,7 +48,7 @@ const DiffView = lazyWithChunkRecovery(() => import('@/components/views/DiffView
 const FilesView = lazyWithChunkRecovery(() => import('@/components/views/FilesView').then((m) => ({ default: m.FilesView })));
 const SourceBoardPane = lazyWithChunkRecovery(() => import('@/components/sourceBoard/SourceBoardView').then((m) => ({ default: m.SourceBoardPane })));
 const McpConsolePane = lazyWithChunkRecovery(() => import('@/components/mcp/McpConsolePane').then((m) => ({ default: m.McpConsolePane })));
-const GuestPanelContent = React.lazy(() => import('./GuestPanelContent').then((module) => ({ default: module.GuestPanelContent })));
+const GuestPanelContent = lazyWithChunkRecovery(() => import('./GuestPanelContent').then((module) => ({ default: module.GuestPanelContent })));
 
 /** A browser tab with the project it belongs to, which may not be the one on screen. */
 type PanelBrowserTab = {

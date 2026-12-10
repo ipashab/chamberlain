@@ -17,8 +17,11 @@ import { SESSION_DEFAULTS_SEARCH_ITEMS } from './search-session-defaults';
 import { SIDEBAR_SESSION_SEARCH_ITEMS } from './search-sidebar-sessions';
 import { SESSION_COST_SEARCH_ITEMS, SESSION_GOAL_SEARCH_ITEMS } from './search-session-limits';
 import { VOICE_SEARCH_ITEMS } from './search-voice';
+import { PROJECT_DATA_SEARCH_ITEMS } from './search-project-data';
 import { SKILLS_SEARCH_ITEMS } from './search-skills';
 import { DESKTOP_APP_SEARCH_ITEMS } from './search-desktop-app';
+import { NOTIFICATION_SEARCH_ITEMS } from './search-notifications';
+import { PANEL_SIDES_SEARCH_ITEMS } from './search-panel-sides';
 
 type SettingsSearchTitle =
   | { titleKey: I18nKey; titleParams?: I18nParams; literalTitle?: never }
@@ -249,13 +252,7 @@ const SETTINGS_SEARCH_ITEMS: readonly SettingsSearchItem[] = [
     keywords: ['files', 'tree', 'move', 'drag', 'drop', 'confirm'],
     isAvailable: (ctx) => !ctx.isMobile && !ctx.isVSCode,
   },
-  {
-    id: 'appearance.file-tree-side',
-    page: 'general',
-    titleKey: 'settings.openchamber.visual.field.fileTreeSide',
-    keywords: ['files', 'tree', 'explorer', 'left', 'right', 'side', 'editor'],
-    isAvailable: (ctx) => !ctx.isMobile && !ctx.isVSCode,
-  },
+  ...PANEL_SIDES_SEARCH_ITEMS,
   {
     id: 'appearance.layout-animations',
     page: 'general',
@@ -928,13 +925,8 @@ const SETTINGS_SEARCH_ITEMS: readonly SettingsSearchItem[] = [
     id: 'projects.default-model',
     page: 'projects',
     titleKey: 'settings.projects.page.field.projectModel',
-    keywords: ['model', 'default', 'new chat', 'project metadata'],
-  },
-  {
-    id: 'projects.default-thinking',
-    page: 'projects',
-    titleKey: 'settings.projects.page.field.projectThinking',
-    keywords: ['thinking', 'variant', 'reasoning', 'effort', 'model', 'project metadata'],
+    descriptionKey: 'settings.projects.page.field.projectThinking',
+    keywords: ['model', 'default', 'new chat', 'thinking', 'variant', 'reasoning', 'effort', 'project metadata'],
   },
   {
     id: 'projects.icon',
@@ -995,14 +987,7 @@ const SETTINGS_SEARCH_ITEMS: readonly SettingsSearchItem[] = [
     keywords: ['environment', 'env', 'variables', 'direnv', 'devenv', 'nix', 'envrc', 'path', 'terminal', 'git hooks', 'agent', 'shell', 'bash'],
     isAvailable: (ctx) => !ctx.isVSCode,
   },
-  {
-    id: 'projects.notes-todos.repository',
-    page: 'projects',
-    titleKey: 'settings.projects.notesTodos.inRepository',
-    descriptionKey: 'settings.projects.notesTodos.inRepositoryDescription',
-    keywords: ['notes', 'todos', 'repository', 'git', 'sync', '.openchamber', 'notes-todos.json'],
-    isAvailable: (ctx) => !ctx.isVSCode,
-  },
+  ...PROJECT_DATA_SEARCH_ITEMS,
   {
     id: 'projects.shared',
     page: 'projects',
@@ -1077,14 +1062,8 @@ const SETTINGS_SEARCH_ITEMS: readonly SettingsSearchItem[] = [
     id: 'agents.model',
     page: 'agents',
     titleKey: 'settings.agents.page.field.overrideModel',
-    keywords: ['model', 'provider'],
-  },
-  {
-    id: 'agents.variant',
-    page: 'agents',
-    titleKey: 'settings.agents.page.field.variant',
-    descriptionKey: 'settings.agents.page.field.variantTooltip',
-    keywords: ['thinking', 'reasoning', 'variant', 'depth'],
+    descriptionKey: 'settings.agents.page.field.variant',
+    keywords: ['model', 'provider', 'thinking', 'reasoning', 'variant', 'depth', 'Anthropic'],
   },
   {
     id: 'agents.temperature',
@@ -1381,33 +1360,7 @@ const SETTINGS_SEARCH_ITEMS: readonly SettingsSearchItem[] = [
     keywords: ['connect link', 'qr code', 'public url', 'remote access'],
     isAvailable: (ctx) => !ctx.isVSCode && !ctx.enterpriseMode,
   },
-  {
-    id: 'notifications.delivery',
-    page: 'notifications',
-    titleKey: 'settings.notifications.page.delivery.title',
-    keywords: ['desktop notifications', 'system notifications'],
-  },
-  {
-    id: 'notifications.events',
-    page: 'notifications',
-    titleKey: 'settings.notifications.page.events.title',
-    keywords: ['completion', 'subtasks', 'errors', 'questions'],
-  },
-  {
-    id: 'notifications.pullRequests',
-    page: 'notifications',
-    titleKey: 'settings.notifications.pullRequests.label',
-    descriptionKey: 'settings.notifications.pullRequests.info',
-    keywords: ['pull requests', 'merge queue', 'auto-merge', 'checks', 'github'],
-    isAvailable: (ctx) => !ctx.isVSCode,
-  },
-  {
-    id: 'notifications.push',
-    page: 'notifications',
-    titleKey: 'settings.notifications.page.push.title',
-    keywords: ['background', 'push'],
-    isAvailable: (ctx) => ctx.isWeb && !ctx.isDesktop && !ctx.isVSCode,
-  },
+  ...NOTIFICATION_SEARCH_ITEMS,
 
   {
     id: 'integrations.browse',

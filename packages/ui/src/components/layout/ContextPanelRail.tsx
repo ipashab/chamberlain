@@ -1,7 +1,7 @@
 import React from 'react';
 import { useStableCallback } from '@/hooks/useStableCallback';
 import { ScrollShadow, ScrollShadowBands } from '@/components/ui/ScrollShadow';
-import { hasReceivedPages, useReceivedPages } from '@/components/chat/sharePages/received/receivedPagesStore';
+import { useSharedPagesSurfaceShown } from '@/components/chat/sharePages/sharedPagesShown';
 import { TooltipLabelWithShortcut } from '@/components/ui/action-toolbar';
 import {
   DndContext,
@@ -12,16 +12,39 @@ import {
   useSensors,
   type CollisionDetection,
   type DragEndEvent,
+  type Modifier,
 } from '@dnd-kit/core';
 import {
   SortableContext,
   arrayMove,
+  horizontalListSortingStrategy,
+  rectSortingStrategy,
   useSortable,
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 
 import { Icon } from '@/components/icon/Icon';
+
+const restrictToVerticalRail: Modifier = ({ transform, draggingNodeRect, containerNodeRect }) => {
+  let y = transform.y;
+  if (draggingNodeRect && containerNodeRect) {
+    const minY = containerNodeRect.top - draggingNodeRect.top;
+    const maxY = containerNodeRect.bottom - draggingNodeRect.bottom;
+    y = Math.min(Math.max(y, minY), maxY);
+  }
+  return { ...transform, x: 0, y };
+};
+
+const restrictToHorizontalRail: Modifier = ({ transform, draggingNodeRect, containerNodeRect }) => {
+  let x = transform.x;
+  if (draggingNodeRect && containerNodeRect) {
+    const minX = containerNodeRect.left - draggingNodeRect.left;
+    const maxX = containerNodeRect.right - draggingNodeRect.right;
+    x = Math.min(Math.max(x, minX), maxX);
+  }
+  return { ...transform, x, y: 0 };
+};
 import type { IconName } from '@/components/icon/icons';
 import { GuestIcon } from '@/components/layout/GuestRailIcon';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
@@ -62,18 +85,19 @@ import { useGuestSurfaces } from '@/hooks/useGuestSurfaces';
 import { useGuestBadgeStore } from '@/lib/guests/badge-store';
 import { useGuestListeningStore } from '@/lib/guests/microphone';
 import { isPluginContextPanelMode, pluginIdFromMode } from '@/lib/surfaces/modes';
+import { railDockOf, shownContextModes } from '@/lib/workspace/zones';
 import { ContextRailSurfacesDialog } from './ContextRailSurfacesDialog';
 import { useContextPanelDetach } from './useContextPanelDetach';
 import { isContextWindow } from '@/lib/contextWindow/role';
 import { returnPanelToOwner } from '@/lib/contextWindow/panel';
 import { ContextRailTooltipDetails } from './ContextRailUsage';
-import { shownContextModes } from '@/lib/workspace/zones';
 import { changeRequestCopy } from '@/lib/source-control/changeRequestCopy';
 import { useSubagentsSurfaceShown } from '@/components/chat/subagents/panel';
 import { useWorkflowsSurfaceShown } from '@/lib/workflows/panel';
 
 const RAIL_TOOLTIP_DELAY_MS = 150;
 const RAIL_SCROLL_FADE_PX = 24;
+const RAIL_DRAG_OUT_PX = 16;
 const RAIL_NUMBER_HOLD_DELAY_MS = 500;
 const EMPTY_TABS: never[] = [];
 
@@ -89,6 +113,7 @@ type RailItemProps = {
   listening?: boolean;
   orderNumber?: number | null;
   showOrderNumber?: boolean;
+  tooltipSide: 'left' | 'top';
   onSelect: (surface: ContextSurfaceDescriptor) => void;
 };
 
@@ -104,6 +129,7 @@ const ContextPanelRailItem = React.memo<RailItemProps>(({
   listening = false,
   orderNumber,
   showOrderNumber,
+  tooltipSide,
   onSelect,
 }) => {
   const shortcutOverrides = useUIStore((state) => state.shortcutOverrides);
@@ -170,7 +196,7 @@ const ContextPanelRailItem = React.memo<RailItemProps>(({
             ) : null}
           </button>
         </TooltipTrigger>
-        <TooltipContent side="left" sideOffset={8} className="max-w-72 break-words">
+        <TooltipContent side={tooltipSide} sideOffset={8} className="max-w-72 break-words">
           <div className="flex flex-col gap-0.5">
             <TooltipLabelWithShortcut label={label} shortcut={surface.id === 'terminal' ? formatShortcutForDisplay(getEffectiveShortcutCombo('toggle_terminal', shortcutOverrides), '') : surfaceShortcut} />
             <span className="typography-micro text-muted-foreground">{description}</span>
@@ -194,7 +220,9 @@ const trackerRailIcon = (descriptor: SourceControlProviderDescriptor | null): Ra
 };
 
 export const ContextPanelRail: React.FC = () => {
-  const { t } = useI18n();
+  const { t, direction } = useI18n();
+  const horizontal = useUIStore((state) => railDockOf(state.contextSurfaceZones) === 'bottom');
+  const tooltipSide = horizontal ? 'top' : 'left';
   const inContextWindow = isContextWindow();
   const detachPanel = useContextPanelDetach();
   const effectiveDirectory = useEffectiveDirectory();
@@ -303,7 +331,7 @@ export const ContextPanelRail: React.FC = () => {
   const clearGuestBadge = useGuestBadgeStore((state) => state.clearBadge);
   const tabs = panelState?.tabs ?? EMPTY_TABS;
   const workflowsShown = useWorkflowsSurfaceShown(effectiveDirectory || null);
-  const receivedPagesShown = hasReceivedPages(useReceivedPages());
+  const receivedPagesShown = useSharedPagesSurfaceShown();
   const subagentsShown = useSubagentsSurfaceShown();
   const shownModes = React.useMemo(
     () => shownContextModes(panelState, contextSurfaceZones),
@@ -410,24 +438,38 @@ export const ContextPanelRail: React.FC = () => {
   }
 
   let orderNumber = 0;
+  const sortingStrategy = !horizontal
+    ? verticalListSortingStrategy
+    : direction === 'rtl' ? rectSortingStrategy : horizontalListSortingStrategy;
 
   return (
     <nav
       aria-label={t('contextRail.aria.rail')}
       data-theme-part="icon-rail"
-      className="flex h-full w-11 flex-shrink-0 flex-col items-center gap-2 pb-2"
+      data-rail-dock={horizontal ? 'bottom' : 'right'}
+      className={cn(
+        'flex flex-shrink-0 items-center gap-2',
+        horizontal ? 'h-11 w-full flex-row pe-2' : 'h-full w-11 flex-col pb-2',
+      )}
     >
-      <div className="relative flex min-h-0 w-full flex-1 flex-col">
+      <div className={cn('relative flex flex-1', horizontal ? 'h-full min-w-0 flex-row' : 'min-h-0 w-full flex-col')}>
       <ScrollShadow
         surface="var(--background)"
         size={RAIL_SCROLL_FADE_PX}
-        className="scrollbar-none flex min-h-0 w-full flex-1 flex-col items-center gap-2 overflow-y-auto overflow-x-hidden pt-2"
+        orientation={horizontal ? 'horizontal' : 'vertical'}
+        className={cn(
+          'scrollbar-none flex flex-1 items-center gap-2',
+          horizontal
+            ? 'h-full min-w-0 flex-row overflow-x-auto overflow-y-hidden ps-2'
+            : 'min-h-0 w-full flex-col overflow-y-auto overflow-x-hidden pt-2',
+        )}
       >
-      <DndContext sensors={sensors} collisionDetection={collisionDetection} onDragEnd={handleDragEnd}>
+      <DndContext sensors={sensors} collisionDetection={collisionDetection} modifiers={[horizontal ? restrictToHorizontalRail : restrictToVerticalRail]} onDragEnd={handleDragEnd}>
         {groups.map((group, groupIndex) => (
           <React.Fragment key={contextSurfaceGroup(group[0])}>
-          {groupIndex > 0 ? <div aria-hidden="true" className="h-1.5 shrink-0" /> : null}
-          <SortableContext items={groupIds[groupIndex]} strategy={verticalListSortingStrategy}>
+          {groupIndex > 0 ? <div aria-hidden="true" className={cn('shrink-0', horizontal ? 'w-1.5' : 'h-1.5')} /> : null}
+          <div className={cn('flex items-center gap-2', horizontal ? 'flex-row' : 'flex-col')}>
+          <SortableContext items={groupIds[groupIndex]} strategy={sortingStrategy}>
           {group.map((surface) => {
             orderNumber += 1;
             const label = surface.label ?? t(changeRequestCopy(surface.labelKey, changeRequestTerm));
@@ -470,16 +512,18 @@ export const ContextPanelRail: React.FC = () => {
                   : null}
                 orderNumber={orderNumber}
                 showOrderNumber={revealNumbers}
+                tooltipSide={tooltipSide}
                 onSelect={selectSurface}
               />
             );
           })}
           </SortableContext>
+          </div>
           </React.Fragment>
         ))}
       </DndContext>
       </ScrollShadow>
-      <ScrollShadowBands surface="var(--background)" size={RAIL_SCROLL_FADE_PX} />
+      <ScrollShadowBands surface="var(--background)" size={RAIL_SCROLL_FADE_PX} orientation={horizontal ? 'horizontal' : 'vertical'} />
       </div>
       {detachPanel.available || inContextWindow ? (
         <Tooltip delayDuration={RAIL_TOOLTIP_DELAY_MS}>
@@ -493,7 +537,7 @@ export const ContextPanelRail: React.FC = () => {
               <Icon name={inContextWindow ? 'picture-in-picture-2' : 'external-link'} className="h-[17px] w-[17px]" />
             </button>
           </TooltipTrigger>
-          <TooltipContent side="left" sideOffset={8}>
+          <TooltipContent side={tooltipSide} sideOffset={8}>
             {inContextWindow ? t('contextPanel.window.return') : t('contextPanel.window.open')}
           </TooltipContent>
         </Tooltip>
@@ -509,7 +553,7 @@ export const ContextPanelRail: React.FC = () => {
             <Icon name="list-settings" className="h-[17px] w-[17px]" />
           </button>
         </TooltipTrigger>
-        <TooltipContent side="left" sideOffset={8}>
+        <TooltipContent side={tooltipSide} sideOffset={8}>
           {t('contextRail.configure.open')}
         </TooltipContent>
       </Tooltip>

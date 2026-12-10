@@ -27,6 +27,7 @@ import { updateDialogCanaryI18n } from './update-dialog-canary.i18n'; import { u
 import { aboutReleaseNotesI18n } from './about-release-notes.i18n';
 import { themePackageI18n } from './theme-package.i18n';
 import { connectionUnavailableI18n } from './connection-unavailable.i18n';
+import { partLoadFailedI18n } from './part-load-failed.i18n';
 import { updateCheckErrorsI18n } from './update-check-errors.i18n';
 import { secretRequestI18n } from './secret-request.i18n';
 import { questionsInChatI18n } from './questions-in-chat.i18n';
@@ -70,6 +71,7 @@ import { changeReviewI18n } from './change-review.i18n';
 import { projectActionsI18n } from './project-actions.i18n';
 import { gitIdentityEditorI18n } from './git-identity-editor.i18n';
 import { environmentI18n } from './environment.i18n';
+import { projectRepositoryI18n } from './project-repository.i18n';
 import { providersI18n } from './providers.i18n';
 import { mcpGridI18n } from './mcp-grid.i18n';
 import { pluginsGridI18n } from './plugins-grid.i18n';
@@ -78,6 +80,7 @@ import { diffFindI18n } from './diff-find.i18n';
 import { diffReviewedI18n } from './diff-reviewed.i18n';
 import { gitRepositoriesI18n } from './git-repositories.i18n';
 import { contextWindowI18n } from './context-window.i18n';
+import { usageHistoryI18n } from './usage-history.i18n';
 import { markdownOutlineI18n } from './markdown-outline.i18n';
 import { markdownGithubI18n } from './markdown-github.i18n';
 import { autocompleteScopeI18n } from './autocomplete-scope.i18n';
@@ -244,6 +247,7 @@ export const dict: Record<I18nKey, string> = {
   ...aboutReleaseNotesI18n.pl,
   ...themePackageI18n.pl,
   ...connectionUnavailableI18n.pl,
+  ...partLoadFailedI18n.pl,
   ...updateCheckErrorsI18n.pl,
   ...secretRequestI18n.pl,
   ...questionsInChatI18n.pl,
@@ -286,6 +290,7 @@ export const dict: Record<I18nKey, string> = {
   ...projectActionsI18n.pl,
   ...gitIdentityEditorI18n.pl,
   ...environmentI18n.pl,
+  ...projectRepositoryI18n.pl,
   ...providersI18n.pl,
   ...mcpGridI18n.pl,
   ...pluginsGridI18n.pl,
@@ -294,6 +299,7 @@ export const dict: Record<I18nKey, string> = {
   ...diffReviewedI18n['pl'],
   ...gitRepositoriesI18n['pl'],
   ...contextWindowI18n['pl'],
+  ...usageHistoryI18n['pl'],
   ...markdownOutlineI18n['pl'],
   ...markdownGithubI18n['pl'],
   ...autocompleteScopeI18n['pl'],
@@ -3260,6 +3266,7 @@ export const dict: Record<I18nKey, string> = {
   'chat.goal.dialog.evaluationModelLabel': 'Model oceniający',
   'chat.goal.status.active': 'Aktywny',
   'chat.goal.status.evaluating': 'Ocenianie…',
+  'chat.goal.status.waitingForSubagents': 'Czeka na subagentów…',
   'chat.goal.status.paused': 'Wstrzymany',
   'chat.goal.status.blocked': 'Zablokowany',
   'chat.goal.status.budgetLimited': 'Budżet wyczerpany',
@@ -3477,6 +3484,7 @@ export const dict: Record<I18nKey, string> = {
   'planView.actions.improve': 'Ulepsz',
   'planView.actions.sendToNewSession': 'Wyślij do nowej sesji',
   'planView.actions.sendToNewWorktreeSession': 'Wyślij do nowej sesji drzewa pracy',
+  'planView.actions.runOnSeveralModels': 'Uruchom na kilku modelach',
   'planView.error.previewUnavailable': 'Podgląd jest niedostępny',
   'planView.error.saveFailed': 'Nie udało się zapisać',
   'planView.error.loadFailed': 'Nie udało się wczytać tego planu',
@@ -3873,6 +3881,8 @@ export const dict: Record<I18nKey, string> = {
   'mobileUpdate.toast.available.description': 'Wersja {version} jest gotowa dla Androida.',
   'mobileUpdate.toast.actions.download': 'Pobierz',
   'updateDialog.fallback.updateViaTerminal': 'Lub zaktualizuj przez terminal:',
+  'updateDialog.fallback.runAsRoot': 'Uruchom na serwerze jako root:',
+  'updateDialog.error.npmPermissionDenied': 'Brak prawa zapisu do {directory}.',
   'updateDialog.desktopHostInstall': 'OpenChamber {version} jest dostępny. Zaktualizuj go na komputerze, na którym działa.',
   'updateDialog.openCodeTooOld': 'OpenChamber {version} wymaga OpenCode {required}. Ten serwer ma {current}. Najpierw zaktualizuj OpenCode.',
   'updateDialog.header.updateAvailable': 'Dostępna aktualizacja',

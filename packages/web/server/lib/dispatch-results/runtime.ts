@@ -43,6 +43,7 @@ const entrySchema = z.object({
   afterIdleId: afterIdleSchema.optional(),
   messageId: messageIdSchema.optional(),
   follow: z.literal(true).optional(),
+  awaitingTurn: z.literal(true).optional(),
   targetIdleId: z.string().min(1).optional(),
   held: z.object({ since: timeSchema, bodies: z.array(z.string()).min(1) }).optional(),
   watching: z.literal(true).optional(),
@@ -95,7 +96,12 @@ const deletedEventSchema = z.object({
   properties: z.object({ sessionID: z.string().min(1) }),
 });
 
-const dispatchEventSchema = z.union([deletedEventSchema, statusEventSchema]);
+const archivedEventSchema = z.object({
+  type: z.literal('session.archived'),
+  properties: z.object({ sessionID: z.string().min(1) }),
+});
+
+const dispatchEventSchema = z.union([deletedEventSchema, archivedEventSchema, statusEventSchema]);
 const errorCodeSchema = z.object({ code: z.string() });
 
 export type DispatchEntry = z.infer<typeof entrySchema>;
@@ -309,7 +315,9 @@ export function createDispatchResultsRuntime({
     return stored.entries.map((entry) => parsedData(entrySchema.safeParse(entry))).filter((entry) => entry !== null);
   };
 
-  const { load, register: saveRegistration, persist, flush } = createDispatchResultStore({ filePath, entries, readFile, version: FILE_VERSION, maxEntries: MAX_ENTRIES });
+  const activityProbe = createSessionActivityProbe({ buildOpenCodeUrl, getOpenCodeAuthHeaders, timeoutMs: FETCH_TIMEOUT_MS, fetchImpl, signal: undefined });
+  const busyHere = (sessionId: string) => timers.has(sessionId) || ticking.has(sessionId);
+  const { load, register: saveRegistration, persist, flush } = createDispatchResultStore({ filePath, entries, readFile, version: FILE_VERSION, maxEntries: MAX_ENTRIES, readRunning: activityProbe.fetchActiveSessionStatuses, busyHere });
 
   const openCodeRequest = async <Schema extends z.ZodType>(fetchPath: string, schema: Schema, { method = 'GET', body, query }: {
     method?: string;
@@ -331,8 +339,6 @@ export function createDispatchResultsRuntime({
     }
     return parsedData(schema.safeParse(unwrapOpenCodeResponse(await response.json().catch(() => null))));
   };
-
-  const activityProbe = createSessionActivityProbe({ buildOpenCodeUrl, getOpenCodeAuthHeaders, timeoutMs: FETCH_TIMEOUT_MS, fetchImpl, signal: undefined });
 
   const readRecord = (sessionId: string) => openCodeRequest(`/api/session/${encodeURIComponent(sessionId)}`, sessionRecordSchema);
   const ownerOf = (session: z.infer<typeof sessionRecordSchema>) => (session.time?.archived ? null : ownerLinkSchema.safeParse(session.metadata).data?.openchamber.parentID ?? null);
@@ -531,6 +537,7 @@ export function createDispatchResultsRuntime({
       entries.delete(entry.id);
     } else {
       entry.afterIdleId = cursor;
+      delete entry.awaitingTurn;
       delete entry.messageId;
       delete entry.targetIdleId;
       delete entry.held;
@@ -702,7 +709,7 @@ export function createDispatchResultsRuntime({
     const at = parsedData(timeSchema.safeParse(dispatchedAt));
     if (at === null) throw new TypeError('dispatchedAt must be a timestamp');
     await load();
-    const entry: DispatchEntry = { id: `dispatch-${now()}-${Math.random().toString(36).slice(2, 9)}`, parentSessionId: parent, sessionId: watched, dispatchedAt: at };
+    const entry: DispatchEntry = { id: `dispatch-${now()}-${Math.random().toString(36).slice(2, 9)}`, parentSessionId: parent, sessionId: watched, dispatchedAt: at, awaitingTurn: true };
     const baseline = afterIdleSchema.safeParse(afterIdleId);
     if (afterIdleId !== undefined && baseline.success) entry.afterIdleId = baseline.data;
     const registration = await saveRegistration(entry);
@@ -725,6 +732,12 @@ export function createDispatchResultsRuntime({
       }
       persist(changed).catch(() => undefined);
       arm(deletedSessionId);
+      return;
+    }
+
+    const archived = parsedData(archivedEventSchema.safeParse(payload));
+    if (archived) {
+      arm(archived.properties.sessionID);
       return;
     }
 

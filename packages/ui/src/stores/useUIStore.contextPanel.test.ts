@@ -1403,6 +1403,31 @@ describe('useUIStore workspace regions', () => {
     expect(shownTab()?.mode).toBe('git');
   });
 
+  test('switching the rail dock moves only the placement', () => {
+    const store = useUIStore.getState();
+    store.openContextSurface('/repo', 'terminal');
+
+    store.setContextRailDock('bottom');
+    expect(useUIStore.getState().contextSurfaceZones).toEqual({ '*': 'bottom' });
+    // Открытая область переживает смену дока и остаётся на экране.
+    expect(shownTab()?.mode).toBe('terminal');
+
+    store.setContextRailDock('right');
+    expect(useUIStore.getState().contextSurfaceZones).toEqual({});
+    expect(shownTab()?.mode).toBe('terminal');
+  });
+
+  test('a surface pinned to a zone keeps its placement across dock switches', () => {
+    const store = useUIStore.getState();
+    store.moveContextSurfaceToZone('terminal', 'left');
+
+    store.setContextRailDock('bottom');
+    expect(useUIStore.getState().contextSurfaceZones).toEqual({ '*': 'bottom', terminal: 'left' });
+
+    store.setContextRailDock('right');
+    expect(useUIStore.getState().contextSurfaceZones).toEqual({ terminal: 'left' });
+  });
+
   test('closing the last tab in one region leaves the others standing', () => {
     const store = useUIStore.getState();
     store.openContextSurface('/repo', 'git');

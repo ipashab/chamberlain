@@ -27,6 +27,7 @@ import { updateDialogCanaryI18n } from './update-dialog-canary.i18n'; import { u
 import { aboutReleaseNotesI18n } from './about-release-notes.i18n';
 import { themePackageI18n } from './theme-package.i18n';
 import { connectionUnavailableI18n } from './connection-unavailable.i18n';
+import { partLoadFailedI18n } from './part-load-failed.i18n';
 import { updateCheckErrorsI18n } from './update-check-errors.i18n';
 import { secretRequestI18n } from './secret-request.i18n';
 import { questionsInChatI18n } from './questions-in-chat.i18n';
@@ -70,6 +71,7 @@ import { changeReviewI18n } from './change-review.i18n';
 import { projectActionsI18n } from './project-actions.i18n';
 import { gitIdentityEditorI18n } from './git-identity-editor.i18n';
 import { environmentI18n } from './environment.i18n';
+import { projectRepositoryI18n } from './project-repository.i18n';
 import { providersI18n } from './providers.i18n';
 import { mcpGridI18n } from './mcp-grid.i18n';
 import { pluginsGridI18n } from './plugins-grid.i18n';
@@ -78,6 +80,7 @@ import { diffFindI18n } from './diff-find.i18n';
 import { diffReviewedI18n } from './diff-reviewed.i18n';
 import { gitRepositoriesI18n } from './git-repositories.i18n';
 import { contextWindowI18n } from './context-window.i18n';
+import { usageHistoryI18n } from './usage-history.i18n';
 import { markdownOutlineI18n } from './markdown-outline.i18n';
 import { markdownGithubI18n } from './markdown-github.i18n';
 import { autocompleteScopeI18n } from './autocomplete-scope.i18n';
@@ -244,6 +247,7 @@ export const dict: Record<I18nKey, string> = {
   ...aboutReleaseNotesI18n['zh-CN'],
   ...themePackageI18n['zh-CN'],
   ...connectionUnavailableI18n['zh-CN'],
+  ...partLoadFailedI18n['zh-CN'],
   ...updateCheckErrorsI18n['zh-CN'],
   ...secretRequestI18n['zh-CN'],
   ...questionsInChatI18n['zh-CN'],
@@ -286,6 +290,7 @@ export const dict: Record<I18nKey, string> = {
   ...projectActionsI18n['zh-CN'],
   ...gitIdentityEditorI18n['zh-CN'],
   ...environmentI18n['zh-CN'],
+  ...projectRepositoryI18n['zh-CN'],
   ...providersI18n['zh-CN'],
   ...mcpGridI18n['zh-CN'],
   ...pluginsGridI18n['zh-CN'],
@@ -294,6 +299,7 @@ export const dict: Record<I18nKey, string> = {
   ...diffReviewedI18n['zh-CN'],
   ...gitRepositoriesI18n['zh-CN'],
   ...contextWindowI18n['zh-CN'],
+  ...usageHistoryI18n['zh-CN'],
   ...markdownOutlineI18n['zh-CN'],
   ...markdownGithubI18n['zh-CN'],
   ...autocompleteScopeI18n['zh-CN'],
@@ -2215,6 +2221,7 @@ export const dict: Record<I18nKey, string> = {
   'planView.actions.implement': '执行',
   'planView.actions.sendToNewSession': '发送到新会话',
   'planView.actions.sendToNewWorktreeSession': '发送到新工作树会话',
+  'planView.actions.runOnSeveralModels': '在多个模型上运行',
   'planView.actions.copyPlanContents': '复制计划内容',
   'planView.state.loading': '加载中...',
   'diffView.binary.unavailable': '该文件内容无法查看。',
@@ -2490,6 +2497,7 @@ export const dict: Record<I18nKey, string> = {
   'chat.goal.dialog.evaluationModelLabel': '评估模型',
   'chat.goal.status.active': '进行中',
   'chat.goal.status.evaluating': '评估中…',
+  'chat.goal.status.waitingForSubagents': '等待子智能体…',
   'chat.goal.status.paused': '已暂停',
   'chat.goal.status.blocked': '已阻塞',
   'chat.goal.status.budgetLimited': '已达预算',
@@ -3804,6 +3812,8 @@ export const dict: Record<I18nKey, string> = {
   'updateDialog.status.waitingForServer': '正在等待服务器...',
   'updateDialog.status.autoReloadHint': '更新完成后页面将自动重新加载。',
   'updateDialog.fallback.updateViaTerminal': '或通过终端更新：',
+  'updateDialog.fallback.runAsRoot': '在服务器上以 root 身份运行：',
+  'updateDialog.error.npmPermissionDenied': '无法写入 {directory}。',
   'updateDialog.desktopHostInstall': 'OpenChamber {version} 已可用。请在运行它的电脑上更新。',
   'updateDialog.openCodeTooOld': 'OpenChamber {version} 需要 OpenCode {required}。此服务器为 {current}。请先更新 OpenCode。',
   'updateDialog.actions.copyCommand': '复制命令',

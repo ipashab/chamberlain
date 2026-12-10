@@ -18,8 +18,9 @@ import { shouldSkipStaleSessionEvent } from "./session-event-freshness"
 import { acknowledgeOptimisticEcho, isPendingInboxMessage, isUnechoedOptimistic } from "./optimistic"
 import {
   findMessageIndex,
+  insertMessageAboveWaiting,
   insertMessageInEventOrder,
-  isSameCompletedCompaction,
+  findSettledCompactionTwin,
 } from "./message-ordering"
 
 type DedupeMetadata = {
@@ -477,8 +478,7 @@ export function applyDirectoryEvent(
       if (running && running.time.created <= info.time.created) {
         info = { ...info, id: running.id, time: { ...running.time } }
       } else if (info.role === "compaction" && findMessageIndex(messages, info.id) < 0) {
-        const settled = info
-        const twin = messages.find((message) => isSameCompletedCompaction(message, settled))
+        const twin = findSettledCompactionTwin(info, messages)
         if (twin) info = { ...twin, ...info, id: twin.id, time: { ...twin.time } }
       }
       const messageIndex = findMessageIndex(messages, info.id)
@@ -491,11 +491,14 @@ export function applyDirectoryEvent(
           return sessionChanged
         }
         const next = [...messages]
-        if (existing.time.created === info.time.created) {
-          next[messageIndex] = info
-        } else {
+        if (existing.time.created !== info.time.created) {
           next.splice(messageIndex, 1)
           insertMessageInEventOrder(next, info)
+        } else if (isPendingInboxMessage(existing) && !isPendingInboxMessage(info)) {
+          next.splice(messageIndex, 1)
+          insertMessageAboveWaiting(next, info)
+        } else {
+          next[messageIndex] = info
         }
         draft.message[info.sessionID] = next
       } else {
@@ -529,11 +532,14 @@ export function applyDirectoryEvent(
       const updated = applyMessagePatch(existing, patch)
       if (updated === existing || areJsonEquivalent(existing, updated)) return false
       const next = [...messages]
-      if (existing.time.created === updated.time.created) {
-        next[messageIndex] = updated
-      } else {
+      if (existing.time.created !== updated.time.created) {
         next.splice(messageIndex, 1)
         insertMessageInEventOrder(next, updated)
+      } else if (isPendingInboxMessage(existing) && !isPendingInboxMessage(updated)) {
+        next.splice(messageIndex, 1)
+        insertMessageAboveWaiting(next, updated)
+      } else {
+        next[messageIndex] = updated
       }
       draft.message[sessionID] = next
       return true

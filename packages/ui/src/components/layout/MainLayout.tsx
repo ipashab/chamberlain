@@ -30,6 +30,7 @@ import { ProjectActionsProvider } from './ProjectActionsProvider';
 import { RunAutoFusion } from '@/lib/multirun/autoFusion';
 
 import { useUIStore } from '@/stores/useUIStore';
+import { railDockOf } from '@/lib/workspace/zones';
 import { useSessionUIStore } from '@/sync/session-ui-store';
 import { useSpacesStore } from '@/lib/spaces/spaces-store';
 import { useUpdatePolling } from '@/hooks/useUpdatePolling';
@@ -138,6 +139,7 @@ export const MainLayout: React.FC = () => {
     // Any full-page surface replacing the chat area. While open, the chat is
     // fully hidden (not just covered) so none of its floating chrome bleeds
     // through, and selecting a session or draft anywhere closes the surface.
+    const railAtBottom = useUIStore((state) => railDockOf(state.contextSurfaceZones) === 'bottom');
     const isSurfacePageOpen = isScheduledTasksPageOpen || isMissionsPageOpen || isAssistantsPageOpen || isArchivePageOpen || isIntegrationsCatalogOpen || isUsageStatsPageOpen || isSourceBoardOpen || isOverviewOpen || Boolean(worktreesPageProjectId) || isSpacesPageOpen || isRunOverviewOpen || Boolean(guestPage);
     const mainRef = React.useRef<HTMLElement | null>(null);
     const pinChatWidth = usePinWidthThroughLayoutAnimation();
@@ -204,8 +206,8 @@ export const MainLayout: React.FC = () => {
                     <div className="relative flex flex-1 min-w-0 flex-col overflow-hidden" data-page-scroll-lock="true">
                         <ThemeBackdrop />
                         <Header />
-                        <div className="relative flex flex-1 min-h-0 overflow-hidden" data-page-scroll-lock="true">
-                            <div className="relative flex flex-1 min-w-0 flex-col overflow-hidden" data-page-scroll-lock="true">
+                        <div className={cn('relative flex flex-1 min-h-0 overflow-hidden', railAtBottom && 'flex-col')} data-page-scroll-lock="true">
+                            <div className="relative flex flex-1 min-h-0 min-w-0 flex-col overflow-hidden" data-page-scroll-lock="true">
                                 <div className="relative flex flex-1 min-h-0 overflow-hidden" data-page-scroll-lock="true" data-workspace-row="true">
                                     {/* The drop targets of a live layout drag
                                         (a tab, a session row, a region header)
@@ -256,7 +258,7 @@ export const MainLayout: React.FC = () => {
                                 </div>
                             </div>
                             <div data-page-scroll-lock="true">
-                                <ErrorBoundary>{contextPanelDetached ? <DetachedPanelRail /> : <ContextPanelRail />}</ErrorBoundary>
+                                <ErrorBoundary>{contextPanelDetached ? <DetachedPanelRail horizontal={railAtBottom} /> : <ContextPanelRail />}</ErrorBoundary>
                             </div>
                             <ErrorBoundary><GuestHosts /></ErrorBoundary>
                         </div>

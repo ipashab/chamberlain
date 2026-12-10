@@ -26,6 +26,7 @@ import { updateDialogCanaryI18n } from './update-dialog-canary.i18n'; import { u
 import { aboutReleaseNotesI18n } from './about-release-notes.i18n';
 import { themePackageI18n } from './theme-package.i18n';
 import { connectionUnavailableI18n } from './connection-unavailable.i18n';
+import { partLoadFailedI18n } from './part-load-failed.i18n';
 import { updateCheckErrorsI18n } from './update-check-errors.i18n';
 import { secretRequestI18n } from './secret-request.i18n';
 import { questionsInChatI18n } from './questions-in-chat.i18n';
@@ -69,6 +70,7 @@ import { changeReviewI18n } from './change-review.i18n';
 import { projectActionsI18n } from './project-actions.i18n';
 import { gitIdentityEditorI18n } from './git-identity-editor.i18n';
 import { environmentI18n } from './environment.i18n';
+import { projectRepositoryI18n } from './project-repository.i18n';
 import { providersI18n } from './providers.i18n';
 import { mcpGridI18n } from './mcp-grid.i18n';
 import { pluginsGridI18n } from './plugins-grid.i18n';
@@ -77,6 +79,7 @@ import { diffFindI18n } from './diff-find.i18n';
 import { diffReviewedI18n } from './diff-reviewed.i18n';
 import { gitRepositoriesI18n } from './git-repositories.i18n';
 import { contextWindowI18n } from './context-window.i18n';
+import { usageHistoryI18n } from './usage-history.i18n';
 import { markdownOutlineI18n } from './markdown-outline.i18n';
 import { markdownGithubI18n } from './markdown-github.i18n';
 import { autocompleteScopeI18n } from './autocomplete-scope.i18n';
@@ -2136,6 +2139,7 @@ export const dict: I18nDictionary = {
   'planView.actions.implement': 'تنفيذ',
   'planView.actions.sendToNewSession': 'إرسال إلى جلسة جديدة',
   'planView.actions.sendToNewWorktreeSession': 'إرسال إلى جلسة جديدة في شجرة عمل (worktree)',
+  'planView.actions.runOnSeveralModels': 'التشغيل على عدة نماذج',
   'planView.actions.copyPlanContents': 'نسخ محتويات الخطة',
   'planView.state.loading': 'جارٍ التحميل…',
   'diffView.binary.unavailable': 'لا يمكن عرض محتوى هذا الملف.',
@@ -2404,6 +2408,7 @@ export const dict: I18nDictionary = {
   'chat.goal.dialog.evaluationModelLabel': 'نموذج التقييم',
   'chat.goal.status.active': 'نشط',
   'chat.goal.status.evaluating': 'جارٍ التقييم…',
+  'chat.goal.status.waitingForSubagents': 'بانتظار الوكلاء الفرعيين…',
   'chat.goal.status.paused': 'متوقف مؤقتًا',
   'chat.goal.status.blocked': 'محظور',
   'chat.goal.status.budgetLimited': 'بلغ الميزانية',
@@ -3721,6 +3726,8 @@ export const dict: I18nDictionary = {
   'updateDialog.status.waitingForServer': 'في انتظار الخادم…',
   'updateDialog.status.autoReloadHint': 'ستُعاد تحميل الصفحة تلقائيًا عند اكتمال التحديث.',
   'updateDialog.fallback.updateViaTerminal': 'أو حدّث عبر الطرفية:',
+  'updateDialog.fallback.runAsRoot': 'نفّذ على الخادم بحساب root:',
+  'updateDialog.error.npmPermissionDenied': 'تعذّرت الكتابة في {directory}.',
   'updateDialog.desktopHostInstall': 'يتوفر OpenChamber {version}. حدّثه على الكمبيوتر الذي يعمل عليه.',
   'updateDialog.openCodeTooOld': 'يتطلب OpenChamber {version} الإصدار OpenCode {required}. يعمل هذا الخادم بالإصدار {current}. حدّث OpenCode أولًا.',
   'updateDialog.actions.copyCommand': 'نسخ الأمر',
@@ -4504,6 +4511,7 @@ export const dict: I18nDictionary = {
   ...aboutReleaseNotesI18n.ar,
   ...themePackageI18n.ar,
   ...connectionUnavailableI18n.ar,
+  ...partLoadFailedI18n.ar,
   ...updateCheckErrorsI18n.ar,
   ...secretRequestI18n.ar,
   ...questionsInChatI18n.ar,
@@ -4546,6 +4554,7 @@ export const dict: I18nDictionary = {
   ...projectActionsI18n.ar,
   ...gitIdentityEditorI18n.ar,
   ...environmentI18n.ar,
+  ...projectRepositoryI18n.ar,
   ...providersI18n.ar,
   ...mcpGridI18n.ar,
   ...pluginsGridI18n.ar,
@@ -4554,6 +4563,7 @@ export const dict: I18nDictionary = {
   ...diffReviewedI18n['ar'],
   ...gitRepositoriesI18n['ar'],
   ...contextWindowI18n['ar'],
+  ...usageHistoryI18n['ar'],
   ...markdownOutlineI18n['ar'],
   ...markdownGithubI18n['ar'],
   ...autocompleteScopeI18n['ar'],
@@ -4590,6 +4600,9 @@ export const dict: I18nDictionary = {
   'settings.openchamber.visual.field.fileTreeSide': 'جانب شجرة الملفات',
   'settings.openchamber.visual.option.fileTreeSide.left': 'اليمين',
   'settings.openchamber.visual.option.fileTreeSide.right': 'اليسار',
+  'settings.openchamber.visual.field.panelRailPosition': 'موضع شريط اللوحات',
+  'settings.openchamber.visual.option.panelRailPosition.right': 'اليسار',
+  'settings.openchamber.visual.option.panelRailPosition.bottom': 'الأسفل',
   'gitView.publish.pushTo': 'دفع إلى…',
   'spaces.create.access.login': 'استخدام تسجيل دخولي إلى {name}',
   'spaces.create.access.loginNoEnd': 'لا تنتهي صلاحية تسجيل الدخول هذا. احذف المساحة لاستعادته.',

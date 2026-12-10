@@ -57,7 +57,9 @@ height estimates.
   while it grows. While the turn runs, the last phase draws its latest 7 rows
   below its line (cut inside a message when needed: whole messages made its
   height jump), and the last piece of the last message always draws, because
-  live parts, the error and the footer belong to it.
+  live parts, the error and the footer belong to it. A notice or report row
+  after the last group does not end it (`liveSegmentOf`): the group keeps its
+  live rows until the next group or the answer replaces them.
 - A turn still running, or the last turn left without an answer, shows its
   latest six items (a group line with its rows, or a standalone row); a turn
   with an answer or a later turn shows none. What is hidden sits
@@ -107,9 +109,20 @@ height estimates.
   wake rows.
 - A line is unread when its answer finished after `readVisitBaseline`, the view
   watermark from before this visit; the visit's own views do not move it.
+  The watermark outlives a remount of the list: leaving ends the visit a task
+  later (`endSessionVisitSoon`), and a list that mounts again for the same
+  session before that keeps it (`beginSessionVisit`). Ended at once, a session
+  whose view mounts twice while it opens read its own fresh view as the
+  watermark and showed nothing unread. `unreadReply.ts` names the first row of
+  the first turn answered since that watermark for the entry landing
+  (`lib/scroll/DOCUMENTATION.md`, "Why a session with unread replies opens at
+  the first one").
 - A report that wakes the agent after an answer opens the turn it starts, also
   when its call has a row of its own, so the turn's duration starts at the wake.
-  A report the agent picks up on the way stays with its call.
+  A session result or workflow report the agent picks up while it works is a
+  row inside that turn's work (`../attachSyntheticContext.ts`), so the turn
+  folds once, at its answer, with the report rows among the folded items. A
+  subagent run report stays with its call.
 - Text is drawn only in the row of the message that wrote it, text holding a
   UI block included, so a message's quote roots are that message's own rows.
   A quote root's stream leaves out the quote roots nested in it
@@ -177,17 +190,69 @@ Three modes meant three height behaviours for the scroll rules to serve, and
 only Collapsed kept a long turn short enough for its answer to land on screen.
 The single view takes Grouped's lines (the maintainer's preference for how work
 reads) and Collapsed's bound on height (at most six items and the live rows of
-the last group), so a turn of 150 calls stays under a screen and the transcript
-needs no scroll while it runs. The settings that chose a mode and switched the
+the last group), so a turn of 150 calls stays under a screen while it runs.
+The settings that chose a mode and switched the
 live preview are gone. A stored `activityRenderMode` is read only as a legacy
 key: `text`, the Expanded mode, becomes `keepEarlierReplies`
 (`parseKeepEarlierReplies` in `lib/settings/parsers.ts`).
+
+Two switches came back on top of the one view, both off by default, because the
+fold hid things readers used. `keepStepNotes` keeps the text the agent writes
+between its steps: `unifiedRows` pins every depth-0 message row whose parts are
+all text, so those rows stay while the turn runs and after it folds, and calls
+and reasoning fold as before. Pinned rows are outside the six-item window and
+the hidden count, as pages are. `expandAllSteps` opens every turn with all its
+steps, which is what an Alt-click on a turn's header does for one turn:
+`withAllStepsOpen` (`stepExpansion.ts`) fills the expansion map for turns the
+reader has not toggled, and a turn they closed stays closed. The raw expansion
+state has no entry for a turn shown open that way, so a click reads what is
+shown (`toggleFromShown`) and asks for a close; a group's header is read from
+its row for the same reason. A mode selector with three choices was asked for
+again and declined: the switches change which rows a turn shows, and the view,
+its lines and its scroll rules stay one.
 
 ### Why groups split by phase and not only by text
 
 Most turns of 20 to 50 calls write nothing between them, so groups cut only by
 text come out as one line. Up to 5 look-ups between two edits belong to the
 edits, or every edit would be its own group.
+
+### Why a turn that ends in a line has no gap before another line
+
+The last row of a turn carries the turn-end gap (8 px). In a lead session many
+turns are one line (a report with no reply) or end in one (a report, then
+"Ran 1 command"), and the next turn opens with a line too, so the gap landed
+after some lines and not others: 8, 0, 8 down a run of rows that look alike.
+`turnRows` leaves the gap out when the turn's last row is a line (a notice
+head, a group header, a fold header, or the row of a final message that shows
+nothing) and the next entry opens with a notice.
+The gap stays after an answer's text and before the user's own prompt, where it
+separates something.
+
+### Why a record waiting in the inbox is not the last turn
+
+A report from a child session or a steer prompt that arrives while a step runs
+waits in OpenCode's inbox until that step ends, and the transcript keeps it
+below everything already there (`sync/message-ordering.ts`). As the last turn it
+would take the live subscription, the live fold and the working state away from
+the turn whose reply is streaming above it. `liveTurnIndex` (`waitingTurns.ts`)
+steps back over trailing turns that are a pending record with no reply, as long
+as the turn before them has a step in flight; that turn is `lastTurnId`, and
+`useTurnRecords` hands the waiting ones to `useTimelineRows` as plain entries
+after the live one. At delivery the record is the last turn again, in the same
+place, and the next step lands under it.
+
+### Why the answer ends the work when it is on screen, not when it starts
+
+The reply's text is drawn by whole blocks while it streams
+(`lib/streamTextCommit.ts`), so its first characters put nothing on screen. The
+work used to fold on the first character: its live rows left, the chat moved
+down by their height, and the reader waited a paragraph for anything to appear,
+then the chat moved up again. `segmentActivity` leaves the live message's text
+out until `hasShownStreamedText` says a block is shown, `buildSameRows`
+(`liveRowParts.ts`) rebuilds the rows at that moment, and the text part paints
+it without waiting for its reveal interval, so the fold and the first block land
+in one frame. A text part that has ended, or whose message has, is never held.
 
 ### Why the fold's header is a line and not a preview of the work
 

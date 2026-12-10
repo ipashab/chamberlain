@@ -20,10 +20,7 @@ import { useGuestsStore } from '@/lib/guests/store';
 import { opencodeClient } from '@/lib/opencode/client';
 import { updateDesktopSettings } from '@/lib/persistence';
 import { useAgentMemoryStore } from '@/stores/useAgentMemoryStore';
-import { useConfigStore } from '@/stores/useConfigStore';
-import { listModelVariantIds } from '@/lib/modelVariants';
 import { parseModelIdentifier } from '@/lib/modelIdentifier';
-import { ModelVariantSelect } from './ModelVariantSelect';
 import { useUIStore } from '@/stores/useUIStore';
 import { useEnterprisePolicyStore } from '@/stores/useEnterprisePolicyStore';
 import { useManagedByText } from '@/hooks/useManagedByText';
@@ -88,6 +85,7 @@ export const OpenChamberToolsSettings: React.FC = () => {
   const agentBrowserSharesLogins = useUIStore((state) => state.agentBrowserSharesLogins);
   const setAgentBrowserSharesLogins = useUIStore((state) => state.setAgentBrowserSharesLogins);
   const guests = useGuestsStore((state) => state.guests);
+  const toolsRequireRestart = useGuestsStore((state) => state.opencodePlugins?.delivery === 'restart');
   const agentMemoryToolEnabled = useUIStore((state) => state.agentMemoryToolEnabled);
   const agentMemoryAvailable = useUIStore((state) => state.agentMemoryFeatureAvailable);
   const setAgentMemoryToolEnabled = useUIStore((state) => state.setAgentMemoryToolEnabled);
@@ -97,7 +95,6 @@ export const OpenChamberToolsSettings: React.FC = () => {
   const setAgentMemoryDreamingModel = useUIStore((state) => state.setAgentMemoryDreamingModel);
   const agentMemoryDreamingVariant = useUIStore((state) => state.agentMemoryDreamingVariant);
   const setAgentMemoryDreamingVariant = useUIStore((state) => state.setAgentMemoryDreamingVariant);
-  const providers = useConfigStore((state) => state.providers);
   const agentKnowledgeToolEnabled = useUIStore((state) => state.agentKnowledgeToolEnabled);
   const setAgentKnowledgeToolEnabled = useUIStore((state) => state.setAgentKnowledgeToolEnabled);
   const agentNotifyToolEnabled = useUIStore((state) => state.agentNotifyToolEnabled);
@@ -256,14 +253,18 @@ export const OpenChamberToolsSettings: React.FC = () => {
   }, [setAgentMemoryDreamingVariant]);
 
   const dreamingModel = parseModelIdentifier(agentMemoryDreamingModel) ?? { providerId: '', modelId: '' };
-  const dreamingVariants = React.useMemo(() => {
-    if (!dreamingModel.providerId || !dreamingModel.modelId) return [];
-    const provider = providers.find((candidate) => candidate.id === dreamingModel.providerId);
-    return listModelVariantIds(provider?.models.find((model) => model.id === dreamingModel.modelId)?.variants);
-  }, [dreamingModel.modelId, dreamingModel.providerId, providers]);
 
   return (
-    <SettingsSection title={t('settings.openchamber.tools.title')} contentClassName="space-y-6">
+    <SettingsSection
+      title={t('settings.openchamber.tools.title')}
+      description={toolsRequireRestart ? (
+        <p className="flex items-start gap-1.5 typography-meta text-foreground">
+          <Icon name="information" className="mt-[0.2em] h-3.5 w-3.5 shrink-0 text-[var(--status-info)]" />
+          <span>{t('settings.openchamber.tools.restartHint')}</span>
+        </p>
+      ) : undefined}
+      contentClassName="space-y-6"
+    >
       <SettingsControlGroup title={t('settings.openchamber.tools.group.work')} contentClassName={TOOL_LIST_CLASS}>
         <ToolRow
           icon="node-tree"
@@ -528,16 +529,10 @@ export const OpenChamberToolsSettings: React.FC = () => {
                     providerId={dreamingModel.providerId}
                     modelId={dreamingModel.modelId}
                     onChange={handleDreamingModelChange}
+                    variant={agentMemoryDreamingVariant || undefined}
+                    onVariantChange={handleDreamingVariantChange}
                     placeholder={t('settings.openchamber.tools.dreamingModel.default')}
                     className="min-w-0 max-w-[16rem]"
-                    disabled={!agentMemoryDreamingEnabled}
-                  />
-                  <ModelVariantSelect
-                    variants={dreamingVariants}
-                    value={agentMemoryDreamingVariant || undefined}
-                    onChange={handleDreamingVariantChange}
-                    ariaLabel={t('settings.openchamber.tools.dreamingModel.thinking')}
-                    triggerClassName="w-auto min-w-0"
                     disabled={!agentMemoryDreamingEnabled}
                   />
                 </div>

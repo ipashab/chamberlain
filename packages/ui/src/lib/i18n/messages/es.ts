@@ -27,6 +27,7 @@ import { updateDialogCanaryI18n } from './update-dialog-canary.i18n'; import { u
 import { aboutReleaseNotesI18n } from './about-release-notes.i18n';
 import { themePackageI18n } from './theme-package.i18n';
 import { connectionUnavailableI18n } from './connection-unavailable.i18n';
+import { partLoadFailedI18n } from './part-load-failed.i18n';
 import { updateCheckErrorsI18n } from './update-check-errors.i18n';
 import { secretRequestI18n } from './secret-request.i18n';
 import { questionsInChatI18n } from './questions-in-chat.i18n';
@@ -70,6 +71,7 @@ import { changeReviewI18n } from './change-review.i18n';
 import { projectActionsI18n } from './project-actions.i18n';
 import { gitIdentityEditorI18n } from './git-identity-editor.i18n';
 import { environmentI18n } from './environment.i18n';
+import { projectRepositoryI18n } from './project-repository.i18n';
 import { providersI18n } from './providers.i18n';
 import { mcpGridI18n } from './mcp-grid.i18n';
 import { pluginsGridI18n } from './plugins-grid.i18n';
@@ -78,6 +80,7 @@ import { diffFindI18n } from './diff-find.i18n';
 import { diffReviewedI18n } from './diff-reviewed.i18n';
 import { gitRepositoriesI18n } from './git-repositories.i18n';
 import { contextWindowI18n } from './context-window.i18n';
+import { usageHistoryI18n } from './usage-history.i18n';
 import { markdownOutlineI18n } from './markdown-outline.i18n';
 import { markdownGithubI18n } from './markdown-github.i18n';
 import { autocompleteScopeI18n } from './autocomplete-scope.i18n';
@@ -254,6 +257,7 @@ export const dict: Record<I18nKey, string> = {
   ...aboutReleaseNotesI18n.es,
   ...themePackageI18n.es,
   ...connectionUnavailableI18n.es,
+  ...partLoadFailedI18n.es,
   ...updateCheckErrorsI18n.es,
   ...secretRequestI18n.es,
   ...questionsInChatI18n.es,
@@ -296,6 +300,7 @@ export const dict: Record<I18nKey, string> = {
   ...projectActionsI18n.es,
   ...gitIdentityEditorI18n.es,
   ...environmentI18n.es,
+  ...projectRepositoryI18n.es,
   ...providersI18n.es,
   ...mcpGridI18n.es,
   ...pluginsGridI18n.es,
@@ -304,6 +309,7 @@ export const dict: Record<I18nKey, string> = {
   ...diffReviewedI18n['es'],
   ...gitRepositoriesI18n['es'],
   ...contextWindowI18n['es'],
+  ...usageHistoryI18n['es'],
   ...markdownOutlineI18n['es'],
   ...markdownGithubI18n['es'],
   ...autocompleteScopeI18n['es'],
@@ -2205,6 +2211,7 @@ export const dict: Record<I18nKey, string> = {
   "planView.actions.implement": "Implementar",
   "planView.actions.sendToNewSession": "Enviar a nueva sesión",
   "planView.actions.sendToNewWorktreeSession": "Enviar a nueva sesión de worktree",
+  "planView.actions.runOnSeveralModels": "Ejecutar en varios modelos",
   "planView.actions.copyPlanContents": "Copiar contenido del plan",
   "planView.state.loading": "Cargando...",
   "diffView.binary.unavailable": "El contenido de este archivo no puede visualizarse.",
@@ -2492,6 +2499,7 @@ export const dict: Record<I18nKey, string> = {
   "chat.goal.dialog.evaluationModelLabel": "Modelo de evaluación",
   "chat.goal.status.active": "Activo",
   "chat.goal.status.evaluating": "Evaluando…",
+  "chat.goal.status.waitingForSubagents": "Esperando subagentes…",
   "chat.goal.status.paused": "En pausa",
   "chat.goal.status.blocked": "Bloqueado",
   "chat.goal.status.budgetLimited": "Presupuesto alcanzado",
@@ -3794,6 +3802,8 @@ export const dict: Record<I18nKey, string> = {
   "updateDialog.status.waitingForServer": "Esperando al servidor...",
   "updateDialog.status.autoReloadHint": "La página se recargará automáticamente cuando la actualización finalice.",
   "updateDialog.fallback.updateViaTerminal": "O actualiza desde la terminal:",
+  "updateDialog.fallback.runAsRoot": "Ejecuta en el servidor como root:",
+  "updateDialog.error.npmPermissionDenied": "No se puede escribir en {directory}.",
   "updateDialog.desktopHostInstall": "OpenChamber {version} está disponible. Actualízalo en el ordenador donde se ejecuta.",
   "updateDialog.openCodeTooOld": "OpenChamber {version} necesita OpenCode {required}. Este servidor tiene {current}. Actualiza OpenCode primero.",
   "updateDialog.actions.copyCommand": "Copiar comando",

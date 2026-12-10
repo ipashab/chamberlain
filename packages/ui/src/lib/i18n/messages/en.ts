@@ -26,6 +26,7 @@ import { updateDialogCanaryI18n } from './update-dialog-canary.i18n'; import { u
 import { aboutReleaseNotesI18n } from './about-release-notes.i18n';
 import { themePackageI18n } from './theme-package.i18n';
 import { connectionUnavailableI18n } from './connection-unavailable.i18n';
+import { partLoadFailedI18n } from './part-load-failed.i18n';
 import { updateCheckErrorsI18n } from './update-check-errors.i18n';
 import { secretRequestI18n } from './secret-request.i18n';
 import { questionsInChatI18n } from './questions-in-chat.i18n';
@@ -69,6 +70,7 @@ import { changeReviewI18n } from './change-review.i18n';
 import { projectActionsI18n } from './project-actions.i18n';
 import { gitIdentityEditorI18n } from './git-identity-editor.i18n';
 import { environmentI18n } from './environment.i18n';
+import { projectRepositoryI18n } from './project-repository.i18n';
 import { providersI18n } from './providers.i18n';
 import { mcpGridI18n } from './mcp-grid.i18n';
 import { pluginsGridI18n } from './plugins-grid.i18n';
@@ -77,6 +79,7 @@ import { diffFindI18n } from './diff-find.i18n';
 import { diffReviewedI18n } from './diff-reviewed.i18n';
 import { gitRepositoriesI18n } from './git-repositories.i18n';
 import { contextWindowI18n } from './context-window.i18n';
+import { usageHistoryI18n } from './usage-history.i18n';
 import { markdownOutlineI18n } from './markdown-outline.i18n';
 import { markdownGithubI18n } from './markdown-github.i18n';
 import { autocompleteScopeI18n } from './autocomplete-scope.i18n';
@@ -243,6 +246,7 @@ export const dict = {
   ...aboutReleaseNotesI18n.en,
   ...themePackageI18n.en,
   ...connectionUnavailableI18n.en,
+  ...partLoadFailedI18n.en,
   ...updateCheckErrorsI18n.en,
   ...secretRequestI18n.en,
   ...questionsInChatI18n.en,
@@ -285,6 +289,7 @@ export const dict = {
   ...projectActionsI18n.en,
   ...gitIdentityEditorI18n.en,
   ...environmentI18n.en,
+  ...projectRepositoryI18n.en,
   ...providersI18n.en,
   ...mcpGridI18n.en,
   ...pluginsGridI18n.en,
@@ -293,6 +298,7 @@ export const dict = {
   ...diffReviewedI18n['en'],
   ...gitRepositoriesI18n['en'],
   ...contextWindowI18n['en'],
+  ...usageHistoryI18n['en'],
   ...markdownOutlineI18n['en'],
   ...markdownGithubI18n['en'],
   ...autocompleteScopeI18n['en'],
@@ -2249,6 +2255,7 @@ export const dict = {
   'planView.actions.implement': 'Implement',
   'planView.actions.sendToNewSession': 'Send to new session',
   'planView.actions.sendToNewWorktreeSession': 'Send to new worktree session',
+  'planView.actions.runOnSeveralModels': 'Run on several models',
   'planView.actions.copyPlanContents': 'Copy plan contents',
   'planView.state.loading': 'Loading...',
   'diffView.binary.unavailable': 'Content of this file cannot be viewed.',
@@ -2524,6 +2531,7 @@ export const dict = {
   'chat.goal.dialog.evaluationModelLabel': 'Evaluation model',
   'chat.goal.status.active': 'Active',
   'chat.goal.status.evaluating': 'Evaluating…',
+  'chat.goal.status.waitingForSubagents': 'Waiting for subagents…',
   'chat.goal.status.paused': 'Paused',
   'chat.goal.status.blocked': 'Blocked',
   'chat.goal.status.budgetLimited': 'Budget reached',
@@ -3838,6 +3846,8 @@ export const dict = {
   'updateDialog.status.waitingForServer': 'Waiting for server...',
   'updateDialog.status.autoReloadHint': 'The page will reload automatically when the update is complete.',
   'updateDialog.fallback.updateViaTerminal': 'Or update via terminal:',
+  'updateDialog.fallback.runAsRoot': 'Run on the server as root:',
+  'updateDialog.error.npmPermissionDenied': "Can't write to {directory}.",
   'updateDialog.desktopHostInstall': 'OpenChamber {version} is available. Update it on the computer it runs on.',
   'updateDialog.openCodeTooOld': 'OpenChamber {version} needs OpenCode {required}. This server has {current}. Update OpenCode first.',
   'updateDialog.actions.copyCommand': 'Copy command',

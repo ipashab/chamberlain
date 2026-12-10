@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { ContextZone, ContextZonePlacement } from '@/lib/workspace/zones';
 
 /**
  * The workspace layout as a tree. The three fixed zones of the old model
@@ -429,10 +430,13 @@ export const treeFromZonedPanel = (
     tabs: ReadonlyArray<{ id: string; mode: string }>;
     zones: Readonly<Record<'left' | 'bottom', { isOpen: boolean; activeTabId: string | null }>>;
   },
-  placement: Readonly<Record<string, 'left' | 'bottom'>>,
+  placement: ContextZonePlacement,
 ): WorkspaceTree => {
+  // Произвольные ключи режимов (вкладки гостей) смотрят на запись как на
+  // record: незнакомый ключ — это «не перемещено», то есть правая зона.
+  const placed = placement as Readonly<Record<string, ContextZone | undefined>>;
   const zoneOf = (mode: string): 'left' | 'right' | 'bottom' =>
-    placement[mode] === 'left' ? 'left' : placement[mode] === 'bottom' ? 'bottom' : 'right';
+    placed[mode] === 'left' ? 'left' : placed[mode] === 'bottom' ? 'bottom' : 'right';
   const leafOf = (zone: 'left' | 'right' | 'bottom', view: { isOpen: boolean; activeTabId: string | null }, id: string): LeafNode | null => {
     if (!view.isOpen) return null;
     const tabs = panel.tabs.filter((tab) => zoneOf(tab.mode) === zone).map((tab) => tab.id);

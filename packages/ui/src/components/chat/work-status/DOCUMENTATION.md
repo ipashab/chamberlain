@@ -61,6 +61,15 @@ own data fetching and reconciliation; the layout's right slot owns column width.
   directory-only part reads a per-folder index that a usage update reuses
   (same ids and parents in the same order), so another session's spend never
   rebuilds an index over every mounted session.
+- A total is shown only when every session under it has a known cost. A child
+  the server's index lists and the window has not loaded, and a record restored
+  from the saved session list (it carries no cost), make the total unknown
+  (`isSubtreeCostKnown`): the readouts then show no cost, as for a session with
+  no spend, until the child window has read those children
+  (`sync/DOCUMENTATION.md`, *Child sessions on demand*). A subagent row whose
+  own subtree is unknown shows no cost either. Summing the unread children as
+  zero showed a session at a fraction of its spend with nothing to tell it
+  from the real total.
 - Context fill stays neutral below its warning band, because green denotes
   completion. A subagent cost split appears only when subagents exist, when it
   explains spend beyond the displayed session.
@@ -830,7 +839,7 @@ under Anchored popovers.
 
 ### Sections the app draws
 
-An extension that declares `statusSection.source` gets no frame. `WorkStatusGuestView` reads its service (`lib/guests/status-view.ts`) and draws the answer with the panel's own row vocabulary: the same 28px rows, muted text, tone colours from the theme, pills for chips and badges, the shared `Button`, `Switch` and dropdown. The body is mounted under the same rule as a frame (shown, expanded), so reading starts and stops with it. Reads pause while the document is hidden. Header controls in the answer go through the same `GuestStatusControlBinding` a frame's `setStatusControls` uses, so `StatusHeaderControls` draws both.
+An extension that declares `statusSection.source` gets no frame. `WorkStatusGuestView` reads its service (`lib/guests/status-view.ts`) and draws the answer with the panel's own row vocabulary: the same 28px rows (a row of wrapped chips grows instead of spilling onto its neighbours), muted text, tone colours from the theme, pills for chips and badges, the shared `Button`, `Switch` and dropdown. The body is mounted under the same rule as a frame (shown, expanded), so reading starts and stops with it. Reads pause while the document is hidden. Header controls in the answer go through the same `GuestStatusControlBinding` a frame's `setStatusControls` uses, so `StatusHeaderControls` draws both.
 
 The source receives the directory and session shown by Work Status. Drafts have no session ID, even if the source path names one. The host keys the whole source section by extension, directory, and session, so switching between two sessions in the same directory clears the old rows and header controls at once, even while a read or action for the old session is still pending. Closing the panel keeps the section in the closing content until the fade ends, like every other section, and the panel unmounts it with the rest. The old poller drops late reads. An action that finishes after its body unmounts cannot refresh a replacement section, and a failed action still reports the failure to the user who clicked it.
 

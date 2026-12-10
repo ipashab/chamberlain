@@ -27,6 +27,7 @@ import { updateDialogCanaryI18n } from './update-dialog-canary.i18n'; import { u
 import { aboutReleaseNotesI18n } from './about-release-notes.i18n';
 import { themePackageI18n } from './theme-package.i18n';
 import { connectionUnavailableI18n } from './connection-unavailable.i18n';
+import { partLoadFailedI18n } from './part-load-failed.i18n';
 import { updateCheckErrorsI18n } from './update-check-errors.i18n';
 import { secretRequestI18n } from './secret-request.i18n';
 import { questionsInChatI18n } from './questions-in-chat.i18n';
@@ -70,6 +71,7 @@ import { changeReviewI18n } from './change-review.i18n';
 import { projectActionsI18n } from './project-actions.i18n';
 import { gitIdentityEditorI18n } from './git-identity-editor.i18n';
 import { environmentI18n } from './environment.i18n';
+import { projectRepositoryI18n } from './project-repository.i18n';
 import { providersI18n } from './providers.i18n';
 import { mcpGridI18n } from './mcp-grid.i18n';
 import { pluginsGridI18n } from './plugins-grid.i18n';
@@ -78,6 +80,7 @@ import { diffFindI18n } from './diff-find.i18n';
 import { diffReviewedI18n } from './diff-reviewed.i18n';
 import { gitRepositoriesI18n } from './git-repositories.i18n';
 import { contextWindowI18n } from './context-window.i18n';
+import { usageHistoryI18n } from './usage-history.i18n';
 import { markdownOutlineI18n } from './markdown-outline.i18n';
 import { markdownGithubI18n } from './markdown-github.i18n';
 import { autocompleteScopeI18n } from './autocomplete-scope.i18n';
@@ -244,6 +247,7 @@ export const dict: Record<I18nKey, string> = {
   ...aboutReleaseNotesI18n.ko,
   ...themePackageI18n.ko,
   ...connectionUnavailableI18n.ko,
+  ...partLoadFailedI18n.ko,
   ...updateCheckErrorsI18n.ko,
   ...secretRequestI18n.ko,
   ...questionsInChatI18n.ko,
@@ -286,6 +290,7 @@ export const dict: Record<I18nKey, string> = {
   ...projectActionsI18n.ko,
   ...gitIdentityEditorI18n.ko,
   ...environmentI18n.ko,
+  ...projectRepositoryI18n.ko,
   ...providersI18n.ko,
   ...mcpGridI18n.ko,
   ...pluginsGridI18n.ko,
@@ -294,6 +299,7 @@ export const dict: Record<I18nKey, string> = {
   ...diffReviewedI18n['ko'],
   ...gitRepositoriesI18n['ko'],
   ...contextWindowI18n['ko'],
+  ...usageHistoryI18n['ko'],
   ...markdownOutlineI18n['ko'],
   ...markdownGithubI18n['ko'],
   ...autocompleteScopeI18n['ko'],
@@ -2249,6 +2255,7 @@ export const dict: Record<I18nKey, string> = {
   'planView.actions.implement': '구현',
   'planView.actions.sendToNewSession': '새 세션으로 보내기',
   'planView.actions.sendToNewWorktreeSession': '새 워크트리 세션으로 보내기',
+  'planView.actions.runOnSeveralModels': '여러 모델에서 실행',
   'planView.actions.copyPlanContents': '플랜 내용 복사',
   'planView.state.loading': '로드 중…',
   'diffView.binary.unavailable': '이 파일의 콘텐츠는 볼 수 없습니다.',
@@ -2524,6 +2531,7 @@ export const dict: Record<I18nKey, string> = {
   'chat.goal.dialog.evaluationModelLabel': '평가 모델',
   'chat.goal.status.active': '진행 중',
   'chat.goal.status.evaluating': '평가 중…',
+  'chat.goal.status.waitingForSubagents': '하위 에이전트 대기 중…',
   'chat.goal.status.paused': '일시 중지됨',
   'chat.goal.status.blocked': '차단됨',
   'chat.goal.status.budgetLimited': '예산 도달',
@@ -3838,6 +3846,8 @@ export const dict: Record<I18nKey, string> = {
   'updateDialog.status.waitingForServer': '서버 대기 중…',
   'updateDialog.status.autoReloadHint': '업데이트가 완료되면 페이지가 자동으로 새로고침됩니다.',
   'updateDialog.fallback.updateViaTerminal': '또는 터미널에서 업데이트:',
+  'updateDialog.fallback.runAsRoot': '서버에서 root로 실행:',
+  'updateDialog.error.npmPermissionDenied': '{directory}에 쓸 수 없습니다.',
   'updateDialog.desktopHostInstall': 'OpenChamber {version}을(를) 사용할 수 있습니다. 실행 중인 컴퓨터에서 업데이트하세요.',
   'updateDialog.openCodeTooOld': 'OpenChamber {version}에는 OpenCode {required}이(가) 필요합니다. 이 서버는 {current}입니다. 먼저 OpenCode를 업데이트하세요.',
   'updateDialog.actions.copyCommand': '명령어 복사',

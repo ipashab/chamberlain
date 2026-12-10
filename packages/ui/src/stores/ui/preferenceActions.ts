@@ -53,6 +53,7 @@ export const createPreferenceActions: UIStoreSlice<
   | 'setDiffHideWhitespace'
   | 'setWalkthroughTocWidth'
   | 'setGitChangesViewMode'
+  | 'setGitShowAllRepositories'
   | 'setLastGitPanelScope'
   | 'setToolJsonViewMode'
   | 'setInputBarOffset'
@@ -78,6 +79,8 @@ export const createPreferenceActions: UIStoreSlice<
   | 'setShowToolFileIcons'
   | 'setShowTurnChangedFiles'
   | 'setKeepEarlierReplies'
+  | 'setKeepStepNotes'
+  | 'setExpandAllSteps'
   | 'setTimeFormatPreference'
   | 'setWeekStartPreference'
   | 'setDesktopWindowControlsPosition'
@@ -305,6 +308,10 @@ export const createPreferenceActions: UIStoreSlice<
     set({ gitChangesViewMode: mode });
   },
 
+  setGitShowAllRepositories: (show) => {
+    set({ gitShowAllRepositories: show });
+  },
+
   setLastGitPanelScope: (scope) => {
     set({ lastGitPanelScope: scope });
   },
@@ -399,6 +406,14 @@ export const createPreferenceActions: UIStoreSlice<
 
   setKeepEarlierReplies: (value) => {
     set({ keepEarlierReplies: value });
+  },
+
+  setKeepStepNotes: (value) => {
+    set({ keepStepNotes: value });
+  },
+
+  setExpandAllSteps: (value) => {
+    set({ expandAllSteps: value });
   },
 
   setShowTurnChangedFiles: (value) => {

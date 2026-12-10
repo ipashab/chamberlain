@@ -3,9 +3,10 @@
 ## Purpose
 
 `packages/ui/src/lib/surfaces` owns the declarative registry of context panel
-surfaces — the desktop workspaces switched by the vertical rail on the right
-edge (`components/layout/ContextPanelRail.tsx`) and rendered in the regions
-of the workspace layout by `components/layout/ContextPanel.tsx` (one per
+surfaces — the desktop workspaces switched by the rail of icons on the right
+edge, or along the bottom edge when the user docks it there
+(`components/layout/ContextPanelRail.tsx`), and rendered in the regions of
+the workspace layout by `components/layout/ContextPanel.tsx` (one per
 layout leaf) and `components/layout/ContextSurfacePanes.tsx`.
 
 ## Model
@@ -17,10 +18,11 @@ Full-screen extension pages are separate from this rail registry. `contributes.p
   surfaces through `extras` on `sortContextSurfaces` /
   `getVisibleContextRailSurfaces`. Do not copy guest types out of
   `@openchamber/sdk`.
-- The rail's icons scroll when the window is too short for them, without a
+- The rail's icons scroll when the window is too short for them (too narrow,
+  for a rail at the bottom), without a
   scrollbar, with the scroll fades drawn as bands in the rail's background
   colour (`ScrollShadow` with `surface`), never a mask, which would keep a
-  GPU texture the height of the rail. Its configure button stays under the
+  GPU texture the height of the rail. Its configure button stays after the
   scroller, always in reach.
 - `availability: 'always'` surfaces are always present on the rail.
   `availability: 'has-content'` surfaces (chat) are hidden from the
@@ -99,16 +101,26 @@ collapses its divider, leaving its tabs in the strip.
 
 - The tree is per directory, in `contextPanelByDirectory[..].layout`; the
   renderer (`components/layout/WorkspaceLayout.tsx`) reads it and nothing
-  else. `lib/workspace/zones.ts` survives only behind the persist boundary:
-  `contextSurfaceZones` and the per-zone mirror still hydrate from state
+  else. `lib/workspace/zones.ts` still mostly lives behind the persist
+  boundary: `contextSurfaceZones` and the per-zone mirror hydrate from state
   saved before the tree, which is built from them by placement
-  (`treeFromZonedPanel`) on rehydration.
+  (`treeFromZonedPanel`) on rehydration — and the placement record now also
+  carries the rail's dock that a live reader (`railDockOf`) switches.
 - Opening a surface (`openSurfaceInTree`'s rule) reveals it where its mode
   already shows, else in the first filled leaf, else in the first empty one,
   else it splits the chat 70/30 as the old right panel did. Clicking the
   rail icon of a surface a region shows closes that region
   (`closeLeaf`), tabs alive; everything is idempotent. A background open
   (`reveal: false`) places nothing: the tab joins the strip only.
+- The rail docks to the right edge or along the bottom edge of the workspace
+  (Settings › General › Panel rail position, `setContextRailDock`). A bottom
+  rail is a row under the workspace, from the session sidebar to the window's
+  edge, with its tooltips above it. The dock rides the placement record's
+  `*` entry (`railDockOf`, `withRailDock`) and decides only where the rail
+  sits: switching it never moves a region, in any project, and a reload
+  still builds each tree from the surfaces' placements, never from the dock.
+  Other windows follow the dock along with the placements through the
+  storage event (`zoneSync.ts`).
 - Keep-alive surfaces mount once in `ContextSurfacePanes` and are portalled
   into the body of the leaf holding their tab (`MovablePane` keyed by leaf
   id through `components/layout/regionHosts.ts`), so a move between regions
@@ -130,10 +142,6 @@ collapses its divider, leaving its tabs in the strip.
 - The inline work-status card keeps the row's end edge whenever no region
   shows tabs there (`edgeRegionShowsTabs`); a narrow chat still folds the
   card by row width, as before.
-  into the body of their zone (`MovablePane`), so a move keeps the editor's
-  unsaved text and undo, the terminal session and the walkthrough's place. An
-  Electron webview reloads whenever its element moves, so a browser tab
-  reloads when its surface moves to another zone; nothing else moves it.
 - In a narrow window the chat keeps 320 px: a side zone that opens without
   room folds the session sidebar, then closes the other side zone, and both
   come back when it closes (`ZoneFitArbiter`, `lib/workspace/zoneFit.ts`).
@@ -159,6 +167,17 @@ collapses its divider, leaving its tabs in the strip.
 - A surface moves between zones whole; its tabs never split across zones.
   Showing a reference page beside a form by dragging one `pages` tab to
   another zone was weighed and rejected as not worth building.
+
+### Why the rail's edge is an entry of the placement and not a setting of its own
+
+Every reader of a surface's zone already takes the placement (`zoneOfMode`
+and the helpers built on it, some thirty call sites, the panel window's
+storage and the sync between windows). A separate setting would have to
+travel beside the placement through all of them, and a reader that forgot it
+would put surfaces on the right under a bottom rail. As the `*` entry the
+default is saved, hydrated, synced to other windows and kept out of the panel
+window (whose placement names every surface) by the code that already does
+that for the placement.
 
 ### Why an expanded zone stays in the layout and not over the chat
 
@@ -299,11 +318,15 @@ memory's tab goes with its tool.
 
 ## Shared pages
 
-The `pages` surface holds pages other people shared with the user by link
-(`components/chat/sharePages/received/`). It is on
-the rail while the server holds any received page (`receivedPagesShown`, the
-list fed by `receivedPagesStore.ts`), or a tab of it is open. Opened with no
-tab, it shows the list tab (no `targetPath`): every received page, newest
+The `pages` surface holds the pages the agents shared that still wait for
+someone's answer (`components/chat/sharePages/WaitingAnswersList.tsx`) and the
+pages other people shared with the user by link
+(`components/chat/sharePages/received/`). It is on the rail while either list
+has anything (`receivedPagesShown`, computed by `sharePages/sharedPagesShown.ts`
+from `waitingAnswersStore.ts` and `receivedPagesStore.ts`), or a tab of it is
+open. Opened with no tab, it shows the list tab (no `targetPath`): the
+waiting pages first under their own caption, each with Open chat and its
+recipients' rows, then every received page, newest
 first, with its title, the link's host (until pages carry a sender's name)
 and where it stands: not opened (sent without its PIN), waiting for your
 answer, answer sent, read only, expired, withdrawn, locked after wrong PINs,
@@ -319,7 +342,7 @@ no folder, so every project lists them all.
 
 On the phone the list is a tab of the workspace drawer (`pages` in
 `lib/mobileWorkspaceTabs.ts`, never stored in the user's order), shown while
-the server holds any page, always right after Status (first when Status is
+either list has anything; Open chat closes the drawer, always right after Status (first when Status is
 hidden) so the strip, which scrolls past five tabs, never hides it; a row opens the page full screen with Back to the
 drawer, as a card's Open does from the chat.
 

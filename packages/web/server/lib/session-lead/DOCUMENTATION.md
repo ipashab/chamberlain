@@ -55,12 +55,12 @@ entries (`../session-knowledge/`), the control service routes the actions
   it, joins the free part, so replacing a strand cannot drop it.
 - Every `lead.brief` answer says how full the brief is and which strands are
   largest, and from 9,000 characters a write asks the lead to condense.
-- `lead.brief` and `lead.digest` refuse a field they do not have and name it.
-  Empty values and the call's own scope (`sessionId`, `directory`, `projectId`)
-  pass, since weaker models fill those in. OpenCode deletes undeclared fields of
-  a closed schema before the tool runs, so the `openchamber` tool's `parameters`
-  is open, and the plugin drops undeclared fields of every other action itself
-  (`undeclaredOnlyForLead`), as OpenCode did.
+- The agent-tool callback refuses unknown field names in `lead.brief` and
+  `lead.digest`, including inside edits, strands, tracks and question cards,
+  before the lead action can write. The call's own scope (`sessionId`,
+  `directory`, `projectId`) and empty fillers for shared fields pass.
+  Top-level refusals retain the hints for old digest fields. The control
+  service checks those fields for calls outside the agent tool too.
 - A refused `lead.brief` or `lead.digest` throws inside a Code Mode script
   (`agent-tool-plugin.ts`); a direct call gets the `ok: false` envelope. OpenCode
   also marks as a script call the one it recovers when a model calls a Code
@@ -162,6 +162,16 @@ entries (`../session-knowledge/`), the control service routes the actions
   that ran while the stream was down therefore moves the deadline, and a lead
   asleep past its cache gets a timer of zero. It goes through the same timer
   and the same checks as a lead that just went idle.
+- When the timer fires, the runtime reads the model and the history again and
+  counts from the newest message of any kind. When that and the lifetime it
+  reads now say the cache is still warm, it sets the timer for the rest and
+  compacts nothing. A second
+  server on the same data folder, such as `bun run dev` beside the desktop app,
+  sees none of the other server's turns as events and reads no busy state from
+  its OpenCode, so this read of the shared history is what keeps it from
+  compacting a lead the user is talking to. It also covers a lifetime read while
+  OpenCode's model list was still loading, which falls back to 5 minutes for
+  `claude-agent`.
 - Restore reads the [session index](../session-index/) and falls back to
   OpenCode's paged root list if the index cannot answer. An incomplete
   inventory leaves existing timers alone and retries with backoff while the

@@ -1,5 +1,5 @@
 import { shownMobileWorkspaceTabs, storedMobileWorkspaceTabOrder } from '@/lib/mobileWorkspaceTabs';
-import { carrySurfaceToZone, getZoneView, withZoneView, zoneOfMode, CONTEXT_ZONES } from '@/lib/workspace/zones';
+import { carrySurfaceToZone, getZoneView, railDockOf, withRailDock, withZoneView, zoneOfMode, CONTEXT_ZONES } from '@/lib/workspace/zones';
 import {
   balanceSplitAt,
   CHAT_NODE,
@@ -39,6 +39,7 @@ export const createWorkspaceActions: UIStoreSlice<
   | 'closeLayoutRegion'
   | 'balanceLayoutSplit'
   | 'moveContextPanelTabToLeaf'
+  | 'setContextRailDock'
   | 'setWorkStatusSectionExpanded'
   | 'setMessageQueueExpanded'
   | 'setWorkStatusScrollTop'
@@ -193,7 +194,7 @@ export const createWorkspaceActions: UIStoreSlice<
       }
 
       const placement: ContextZonePlacement = { ...state.contextSurfaceZones };
-      if (zone === 'right') {
+      if (zone === railDockOf(placement)) {
         delete placement[mode];
       } else {
         placement[mode] = zone;
@@ -293,6 +294,17 @@ export const createWorkspaceActions: UIStoreSlice<
         [normalizedDirectory]: { ...current, layout },
       };
       return { contextPanelByDirectory: clampContextPanelRoots(byDirectory, 20) };
+    });
+  },
+
+  setContextRailDock: (dock) => {
+    set((state) => {
+      if (railDockOf(state.contextSurfaceZones) === dock) {
+        return state;
+      }
+      // Форк: на экране — дерево раскладки, док его не трогает; смену дока
+      // отслеживает лишь рельса, открытые области остаются на своих местах.
+      return { contextSurfaceZones: withRailDock(state.contextSurfaceZones, dock) };
     });
   },
 
