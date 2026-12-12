@@ -2,7 +2,7 @@
 
 **Base:** upstream `openchamber/openchamber` @ v2.10.0 (`1232eeb7bb`,
 `v2.10.0` merged whole). The fork numbers its own patches on top
-with the `forkN` marker — `2.10.0-fork1` on `v2.10.0`, `2.9.1-fork1` on `v2.9.1`, `2.9.0-fork1` on `v2.9.0`, `2.8.1-fork1` on `v2.8.1`, `2.8.0-fork1` on `v2.8.0`, `2.7.3-fork1` on `v2.7.3`, `2.7.1-fork1` on `v2.7.1`, `2.7.0-fork1` on `v2.7.0`, `2.6.0-fork3`, `2.6.0-fork2` and `2.6.0-fork1` on `v2.6.0`, `2.5.3-fork2` and `2.5.3-fork1` on `2.5.3`, `2.5.2-fork1` on `v2.5.2`, and before that
+with the `forkN` marker — `2.10.0-fork2` and `2.10.0-fork1` on `v2.10.0`, `2.9.1-fork1` on `v2.9.1`, `2.9.0-fork1` on `v2.9.0`, `2.8.1-fork1` on `v2.8.1`, `2.8.0-fork1` on `v2.8.0`, `2.7.3-fork1` on `v2.7.3`, `2.7.1-fork1` on `v2.7.1`, `2.7.0-fork1` on `v2.7.0`, `2.6.0-fork3`, `2.6.0-fork2` and `2.6.0-fork1` on `v2.6.0`, `2.5.3-fork2` and `2.5.3-fork1` on `2.5.3`, `2.5.2-fork1` on `v2.5.2`, and before that
 `2.5.0-forkN` on `2.5.0` (`ad73d11a6`, merged whole in `594d0d09f`), then
 earlier tags below. Each release's notes below carry only that release's
 changes; `fork1` sections are that base's whole fork delta, so their
@@ -11,6 +11,20 @@ section the fork's work. The upstream releases' own notes live whole in
 `changelog/` — `2.10.0.md`, `2.9.1.md`, `2.9.0.md`, `2.8.2.md`, `2.8.1.md`, `2.7.3.md`, `2.7.2.md`, `2.7.1.md`, `2.7.0.md`, `2.6.0.md`, `2.5.3.md`, `2.5.2.md`, `2.5.1.md` and down.
 
 ---
+
+## `2.10.0-fork2` — the Russian locale caught up with every English key
+
+**Every string speaks Russian again.** Upstream `v2.10.0` brought
+3,687 fresh keys — the machines panel, interactive MCP Apps, the
+redesigned panels and their toasts — and they all read in English
+until this patch. The work follows the dictionary's own shape: each of
+the 100 domain dictionaries grows its `ru` block, `ru.settings.ts`
+takes the Settings half, and `ru.ts` wires the rest with 84 spreads
+and 361 literals behind the same typed contract the other locales
+use. Counted strings drop the borrowed 5-plus declension that broke
+counts of 2 to 4: labels put the noun before the number («Планов: 2»)
+and sentences fold the number into parentheses, shapes that hold for
+1, 2, 5 and 21 alike.
 
 ## `2.10.0-fork1` — upstream `v2.10.0` whole: your other machines run in one window, and chats show interactive MCP Apps
 

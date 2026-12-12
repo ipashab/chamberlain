@@ -1,6 +1,6 @@
 {
   "name": "@openchamber/web",
-  "version": "2.10.0-fork1",
+  "version": "2.10.0-fork2",
   "private": false,
   "type": "module",
   "main": "./build/server/index.js",
