@@ -5,6 +5,11 @@ export const updateCheckErrorsI18n = {
     'updateDialog.error.checkOffline': "Couldn't reach GitHub to check for updates. Check your internet connection and try again.",
     'updateDialog.error.checkFailed': "Couldn't check for updates: {detail}",
   },
+  ru: {
+    'updateDialog.error.checkServerError': 'GitHub не прислал файлы обновления (HTTP {status}). Проблема на стороне GitHub; проверьте снова через несколько минут.',
+    'updateDialog.error.checkOffline': 'Не удалось связаться с GitHub для проверки обновлений. Проверьте подключение к интернету и попробуйте ещё раз.',
+    'updateDialog.error.checkFailed': 'Не удалось проверить обновления: {detail}',
+  },
   nl: {
     'updateDialog.error.checkServerError': 'GitHub heeft de updatebestanden niet geleverd (HTTP {status}). Het probleem ligt bij GitHub; controleer over een paar minuten opnieuw.',
     'updateDialog.error.checkOffline': 'GitHub is niet bereikbaar om op updates te controleren. Controleer je internetverbinding en probeer het opnieuw.',

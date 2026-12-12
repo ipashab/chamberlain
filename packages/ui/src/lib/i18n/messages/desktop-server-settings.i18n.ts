@@ -11,6 +11,17 @@ export const desktopServerSettingsI18n = {
     "settings.desktopApp.restartPending": "Takes effect after a restart",
     "settings.desktopApp.restartNow": "Restart now",
   },
+  ru: {
+    'settings.layout.general.server.title': 'Сервер',
+    'settings.layout.general.server.info': 'Запускает агентов, терминалы и запланированные задачи. Окна OpenChamber подключаются к нему.',
+    'settings.desktopServer.status.running': 'Работает с {time}',
+    'settings.desktopServer.status.restarting': 'Перезапускается',
+    'settings.desktopServer.status.notResponding': 'Не отвечает',
+    'settings.desktopServer.status.unavailable': 'Статус недоступен',
+    'settings.desktopServer.actions.restartServer': 'Перезапустить сервер',
+    'settings.desktopApp.restartPending': 'Вступит в силу после перезапуска',
+    'settings.desktopApp.restartNow': 'Перезапустить сейчас',
+  },
   ar: {
     "settings.layout.general.server.title": "الخادم",
     "settings.layout.general.server.info": "يشغّل الوكلاء والطرفيات والمهام المجدولة. تتصل نوافذ OpenChamber به.",

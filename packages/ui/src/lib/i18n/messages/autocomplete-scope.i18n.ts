@@ -7,6 +7,13 @@ export const autocompleteScopeI18n = {
     'chat.autocomplete.scope.openchamber': 'openchamber',
     'chat.autocomplete.skillsEmpty': 'No skills found',
   },
+  ru: {
+    'chat.autocomplete.scope.user': 'пользователь',
+    'chat.autocomplete.scope.project': 'проект',
+    'chat.autocomplete.scope.opencode': 'opencode',
+    'chat.autocomplete.scope.openchamber': 'openchamber',
+    'chat.autocomplete.skillsEmpty': 'Скиллы не найдены',
+  },
   de: {
     'chat.autocomplete.scope.user': 'Benutzer',
     'chat.autocomplete.scope.project': 'Projekt',

@@ -10,6 +10,16 @@ export const tooltipsPanelI18n = {
     'contextTooltips.panel.chooseWalkthroughModel': 'Choose the model for this walkthrough',
     'contextTooltips.panel.chooseEffort': 'Choose thinking effort',
   },
+  ru: {
+    'contextTooltips.panel.showFileTree': 'Показать дерево файлов',
+    'contextTooltips.panel.hideFileTree': 'Скрыть дерево файлов',
+    'contextTooltips.panel.showFileEditor': 'Показать редактор файлов',
+    'contextTooltips.panel.hideFileEditor': 'Скрыть редактор файлов',
+    'contextTooltips.panel.releaseSurface': 'Прекратить управление поверхностью',
+    'contextTooltips.panel.reconnectSurface': 'Подключиться к поверхности заново',
+    'contextTooltips.panel.chooseWalkthroughModel': 'Выбрать модель для этого пошагового разбора',
+    'contextTooltips.panel.chooseEffort': 'Выбрать уровень размышлений',
+  },
   ar: {
     'contextTooltips.panel.showFileTree': 'إظهار شجرة الملفات',
     'contextTooltips.panel.hideFileTree': 'إخفاء شجرة الملفات',

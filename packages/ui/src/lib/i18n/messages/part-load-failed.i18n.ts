@@ -5,6 +5,11 @@ export const partLoadFailedI18n = {
     'partLoadFailed.description': 'Save your work, then reload.',
     'partLoadFailed.reload': 'Reload',
   },
+  ru: {
+    'partLoadFailed.title': 'Часть OpenChamber не загрузилась',
+    'partLoadFailed.description': 'Сохраните свою работу, затем перезагрузите приложение.',
+    'partLoadFailed.reload': 'Перезагрузить',
+  },
   de: {
     'partLoadFailed.title': 'Ein Teil von OpenChamber wurde nicht geladen',
     'partLoadFailed.description': 'Sichere deine Arbeit und lade dann neu.',

@@ -3,6 +3,10 @@ export const projectRepositoryI18n = {
     'settings.projects.repository.sharedTitle': "Shared with other checkouts",
     'settings.projects.repository.shared': "Notes, todos, plans, memory, project setup and environment variables here are shared with {projects}: they are checkouts of the same repository.",
   },
+  ru: {
+    'settings.projects.repository.sharedTitle': 'Общее с другими checkout',
+    'settings.projects.repository.shared': 'Заметки, todo, планы, память, настройки проекта и переменные окружения здесь общие с {projects}: это checkout одного и того же репозитория.',
+  },
   de: {
     'settings.projects.repository.sharedTitle': "Mit anderen Checkouts geteilt",
     'settings.projects.repository.shared': "Notizen, Aufgaben, Pläne, Gedächtnis, Projekteinrichtung und Umgebungsvariablen teilt dieses Projekt mit {projects}: Das sind Checkouts desselben Repositorys.",

@@ -7,6 +7,13 @@ export const questionsInChatI18n = {
     'settings.openchamber.visual.option.questionsPlacement.chat.label': 'In the chat',
     'chat.formDock.showInChatAria': 'Show the question in the chat',
   },
+  ru: {
+    'settings.openchamber.visual.field.questionsPlacement': 'Вопросы',
+    'settings.openchamber.visual.field.questionsPlacementInfo': 'Где отображается вопрос агента: во всплывающем окне над полем ввода сообщения или карточкой в чате после сообщения агента. Действует только на этом устройстве.',
+    'settings.openchamber.visual.option.questionsPlacement.popup.label': 'Всплывающее окно',
+    'settings.openchamber.visual.option.questionsPlacement.chat.label': 'В чате',
+    'chat.formDock.showInChatAria': 'Показать вопрос в чате',
+  },
   nl: {
     'settings.openchamber.visual.field.questionsPlacement': 'Vragen',
     'settings.openchamber.visual.field.questionsPlacementInfo': 'Waar de vraag van een agent verschijnt: in een pop-up boven het berichtvak, of als kaart in de chat na het bericht van de agent. Geldt voor dit apparaat.',

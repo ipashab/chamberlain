@@ -8,6 +8,14 @@ export const integrateConflictI18n = {
     'gitView.integrate.conflict.kept': 'Git couldn\'t remove the temporary checkout. It\'s listed as a worktree now, so you can delete it there.',
     'gitView.integrate.conflict.sessionsHeld': 'The integration is over, but a session in its temporary checkout hasn\'t stopped or moved to the project yet. OpenChamber keeps trying; Continue tries again now.',
   },
+  ru: {
+    'gitView.integrate.conflict.changed': 'Эта реинтеграция продолжилась в другом окне. Вот её текущее состояние.',
+    'gitView.integrate.conflict.alreadyOpen': 'Реинтеграция этих веток уже открыта. Сначала продолжите её или прервите.',
+    'gitView.integrate.conflict.gone': 'Эта реинтеграция уже завершена или прервана в другом окне.',
+    'gitView.integrate.conflict.busy': 'В другом окне идёт реинтеграция коммитов в этом репозитории. Попробуйте ещё раз, когда она завершится.',
+    'gitView.integrate.conflict.kept': 'Git не смог удалить временный checkout. Теперь он числится как ворктри, поэтому удалить его можно там.',
+    'gitView.integrate.conflict.sessionsHeld': 'Реинтеграция завершена, но сессия во временном checkout ещё не остановилась и не переместилась в проект. OpenChamber продолжает попытки; «Продолжить» повторит попытку сейчас.',
+  },
   de: {
     'gitView.integrate.conflict.changed': 'Diese Integration wurde in einem anderen Fenster fortgesetzt. Das ist ihr aktueller Stand.',
     'gitView.integrate.conflict.alreadyOpen': 'Für diese Branches ist bereits eine Integration offen. Setze sie zuerst fort oder brich sie ab.',

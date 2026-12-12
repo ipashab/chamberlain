@@ -5,6 +5,11 @@ export const connectionHeartbeatI18n = {
     'mobile.instances.heartbeat.latencyAria': 'Response time {ms} ms',
     'mobile.instances.heartbeat.noAnswer': 'No answer',
   },
+  ru: {
+    'mobile.instances.heartbeat.latency': '{ms} мс',
+    'mobile.instances.heartbeat.latencyAria': 'Время ответа {ms} мс',
+    'mobile.instances.heartbeat.noAnswer': 'Нет ответа',
+  },
   de: {
     'mobile.instances.heartbeat.latency': '{ms} ms',
     'mobile.instances.heartbeat.latencyAria': 'Antwortzeit {ms} ms',

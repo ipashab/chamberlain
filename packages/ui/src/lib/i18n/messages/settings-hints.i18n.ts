@@ -15,6 +15,17 @@ export const settingsHintsI18n = {
     'settings.remoteInstances.clientAuth.addDevice.transport.lanNeedsDesktopAccess': 'Set a Desktop UI password and allow other devices on your local network to open this app.',
     'settings.remoteInstances.clientAuth.addDevice.transport.openNetworkSettings': 'Open network settings',
   },
+  ru: {
+    'chat.auto.toast.unavailable.title': 'Режим «Авто» недоступен',
+    'chat.auto.toast.unavailable.description': 'Провайдер классификации не отвечает, поэтому чат переключился на другую модель.',
+    'chat.auto.toast.unavailable.action': 'Открыть настройки',
+    'smallModel.toast.unavailable.action': 'Открыть настройки',
+    'settings.skills.catalog.add.toast.privateRepoNoIdentity': 'Этот репозиторий приватный. Добавьте идентичность Git с доступом к нему и просканируйте ещё раз.',
+    'settings.skills.catalog.add.toast.setUpIdentity': 'Настроить идентичность',
+    'settings.skills.catalog.shared.auth.identitiesHint': 'Настройте идентичности в Настройки → Git → Идентичности.',
+    'settings.remoteInstances.clientAuth.addDevice.transport.lanNeedsDesktopAccess': 'Задайте пароль Desktop UI и разрешите другим устройствам в вашей локальной сети открывать это приложение.',
+    'settings.remoteInstances.clientAuth.addDevice.transport.openNetworkSettings': 'Открыть настройки сети',
+  },
   nl: {
     'chat.auto.toast.unavailable.title': 'Auto is niet beschikbaar',
     'chat.auto.toast.unavailable.description': 'Geen classificatieprovider reageert, dus de chat is overgeschakeld naar een ander model.',

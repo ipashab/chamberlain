@@ -11,6 +11,17 @@ export const fileEditorAidsI18n = {
     'filesView.toast.unknownEncodingSave': "Unknown text encoding. The file was not saved.",
     'filesView.toast.encodingChanged': "The file's encoding changed on disk. Reopen it.",
   },
+  ru: {
+    'filesView.editor.gitHunk.revert': 'Отменить',
+    'filesView.editor.gitHunk.close': 'Закрыть',
+    'filesView.editor.jsonSyntaxError': 'С этого места JSON некорректен',
+    'filesView.editor.importNotFound': 'Файл для {path} не найден',
+    'filesView.editor.importLookupFailed': 'Не удалось разрешить {path}',
+    'filesView.editor.unknownEncoding': 'Неизвестная кодировка текста, поэтому файл доступен только для чтения.',
+    'filesView.toast.unencodableCharacter': 'В кодировке {encoding} нет символа «{character}».',
+    'filesView.toast.unknownEncodingSave': 'Неизвестная кодировка текста. Файл не сохранён.',
+    'filesView.toast.encodingChanged': 'Кодировка файла изменилась на диске. Откройте его заново.',
+  },
   de: {
     'filesView.editor.gitHunk.revert': 'Zurücksetzen',
     'filesView.editor.gitHunk.close': 'Schließen',

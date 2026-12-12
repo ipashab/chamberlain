@@ -3,6 +3,10 @@ export const usageAccountSourceI18n = {
     'chat.workStatus.usageSource.readFrom': 'Read from {source}.',
     'chat.workStatus.usageSource.unknownAccount': 'Read from {source}. Account unknown.',
   },
+  ru: {
+    'chat.workStatus.usageSource.readFrom': 'Расход получен из {source}.',
+    'chat.workStatus.usageSource.unknownAccount': 'Расход получен из {source}. Аккаунт неизвестен.',
+  },
   ar: {
     'chat.workStatus.usageSource.readFrom': 'قُرئت البيانات من {source}.',
     'chat.workStatus.usageSource.unknownAccount': 'قُرئت البيانات من {source}. الحساب غير معروف.',

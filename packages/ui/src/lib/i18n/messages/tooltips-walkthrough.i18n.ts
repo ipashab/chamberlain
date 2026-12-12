@@ -9,6 +9,15 @@ export const tooltipsWalkthroughI18n = {
     'contextTooltips.walkthrough.openChanges': 'Open all changes',
     'contextTooltips.walkthrough.checkAgain': 'Check again',
   },
+  ru: {
+    'contextTooltips.walkthrough.generate': 'Объяснить эти изменения по шагам',
+    'contextTooltips.walkthrough.regenerate': 'Сгенерировать новый пошаговый разбор',
+    'contextTooltips.walkthrough.stop': 'Остановить генерацию пошагового разбора',
+    'contextTooltips.walkthrough.generateRequested': 'Сгенерировать для этого языка и модели',
+    'contextTooltips.walkthrough.regenerateStale': 'Сгенерировать заново для текущего кода',
+    'contextTooltips.walkthrough.openChanges': 'Открыть все изменения',
+    'contextTooltips.walkthrough.checkAgain': 'Проверить снова',
+  },
   ar: {
     'contextTooltips.walkthrough.generate': 'اشرح هذه التغييرات خطوة بخطوة',
     'contextTooltips.walkthrough.regenerate': 'إنشاء جولة شرح جديدة',

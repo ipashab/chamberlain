@@ -8,6 +8,15 @@ export const syncedItemsI18n = {
     'chat.draftAttachmentNote.machineBound': '{file} stayed on the other machine: it is a file on that machine',
     'chat.draftAttachmentNote.machineBoundUnnamed': 'An attachment stayed on the other machine: it is a file on that machine',
   },
+  ru: {
+    'sessions.scheduledTasks.dialog.runsOn.device': 'Запускается на {device}',
+    'sessions.scheduledTasks.dialog.runsOn.unknown': 'Запускается на другой машине',
+    'sessions.scheduledTasks.dialog.actions.runHere': 'Запустить на этой машине',
+    'chat.draftAttachmentNote.tooLarge': '{file} остался на другой машине: слишком большой для синхронизации',
+    'chat.draftAttachmentNote.tooLargeUnnamed': 'Вложение осталось на другой машине: слишком большое для синхронизации',
+    'chat.draftAttachmentNote.machineBound': '{file} остался на другой машине: это файл с той машины',
+    'chat.draftAttachmentNote.machineBoundUnnamed': 'Вложение осталось на другой машине: это файл с той машины',
+  },
   ar: {
     'sessions.scheduledTasks.dialog.runsOn.device': 'تعمل على {device}',
     'sessions.scheduledTasks.dialog.runsOn.unknown': 'تعمل على جهاز آخر',

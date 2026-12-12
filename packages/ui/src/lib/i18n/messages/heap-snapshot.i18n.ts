@@ -12,6 +12,18 @@ export const heapSnapshotI18n = {
     'openCodeStatusDialog.heapSnapshot.pathCopied': 'Path copied',
     'openCodeStatusDialog.heapSnapshot.copyFailed': "Couldn't copy the path",
   },
+  ru: {
+    'openCodeStatusDialog.heapSnapshot.action': 'Сохранить снимок памяти OpenCode',
+    'openCodeStatusDialog.heapSnapshot.hint': 'Для отчётов о памяти. Файл может содержать API-ключи, промпты и содержимое файлов, поэтому делитесь им конфиденциально.',
+    'openCodeStatusDialog.heapSnapshot.writing': 'Пишем снимок. OpenCode приостанавливается, пока он не будет готов.',
+    'openCodeStatusDialog.heapSnapshot.written': 'Сохранено в {path}',
+    'openCodeStatusDialog.heapSnapshot.failed': 'OpenCode не удалось записать снимок.',
+    'openCodeStatusDialog.heapSnapshot.reveal': 'Показать в папке',
+    'openCodeStatusDialog.heapSnapshot.revealFailed': 'Не удалось открыть папку',
+    'openCodeStatusDialog.heapSnapshot.copyPath': 'Копировать путь',
+    'openCodeStatusDialog.heapSnapshot.pathCopied': 'Путь скопирован',
+    'openCodeStatusDialog.heapSnapshot.copyFailed': 'Не удалось скопировать путь',
+  },
   de: {
     'openCodeStatusDialog.heapSnapshot.action': 'OpenCode-Speicherabbild speichern',
     'openCodeStatusDialog.heapSnapshot.hint': 'Für Speicherprobleme. Die Datei kann API-Schlüssel, Prompts und Dateiinhalte enthalten, teile sie also nur privat.',

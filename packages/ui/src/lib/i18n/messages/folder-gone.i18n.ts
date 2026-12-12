@@ -9,6 +9,16 @@ export const folderGoneI18n = {
     'chat.folderMissing.textOnMachine': 'Folder {name} no longer exists on {machine}',
     'chat.folderMissing.moveToCheckout': 'Move to the main checkout',
   },
+  ru: {
+    'chat.container.readOnlyFolderMissingBannerOnMachine': 'Папка {name} этой сессии больше не существует на машине {machine}, поэтому сессия открывается только для чтения.',
+    'sessions.folderGone.mark': 'Папка больше не существует',
+    'sessions.folderGone.markOnMachine': 'Папка больше не существует на машине {machine}',
+    'sessions.folderGone.panelTitle': 'Папка этой сессии больше не существует',
+    'sessions.folderGone.panelBody': 'Папка {name} удалена. Переписка остаётся доступной для чтения; файлам, Git, терминалу и предпросмотрам нужна папка.',
+    'sessions.folderGone.panelBodyOnMachine': 'Папка {name} удалена на машине {machine}. Переписка остаётся доступной для чтения; файлам, Git, терминалу и предпросмотрам нужна папка.',
+    'chat.folderMissing.textOnMachine': 'Папка {name} больше не существует на машине {machine}',
+    'chat.folderMissing.moveToCheckout': 'Переместить в основной checkout',
+  },
   nl: {
     'chat.container.readOnlyFolderMissingBannerOnMachine': "De map {name} van deze sessie bestaat niet meer op {machine}, dus ze opent alleen-lezen.",
     'sessions.folderGone.mark': 'Map bestaat niet meer',

@@ -6,6 +6,12 @@ export const markdownOutlineI18n = {
     'filesView.preview.outline.noHeadings': 'No headings in this document',
     'filesView.preview.outline.noMatches': 'No matching headings',
   },
+  ru: {
+    'filesView.preview.outline.label': 'Оглавление',
+    'filesView.preview.outline.placeholder': 'Перейти к заголовку…',
+    'filesView.preview.outline.noHeadings': 'В этом документе нет заголовков',
+    'filesView.preview.outline.noMatches': 'Нет подходящих заголовков',
+  },
   de: {
     'filesView.preview.outline.label': 'Gliederung',
     'filesView.preview.outline.placeholder': 'Zu Überschrift springen…',

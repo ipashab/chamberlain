@@ -5,6 +5,11 @@ export const usageToolI18n = {
     'settings.openchamber.tools.field.agentUsageToolSummary': 'Let agents check your provider limits and when they reset.',
     'settings.openchamber.tools.field.agentUsageToolAria': 'Enable the agent usage tool',
   },
+  ru: {
+    'settings.openchamber.tools.field.agentUsageTool': 'Инструмент расхода для агентов',
+    'settings.openchamber.tools.field.agentUsageToolSummary': 'Позволяет агентам проверять лимиты ваших провайдеров и время их сброса.',
+    'settings.openchamber.tools.field.agentUsageToolAria': 'Включить инструмент расхода для агентов',
+  },
   de: {
     'settings.openchamber.tools.field.agentUsageTool': 'Nutzungs-Tool für Agenten',
     'settings.openchamber.tools.field.agentUsageToolSummary': 'Agenten prüfen die Limits deiner Anbieter und wann sie zurückgesetzt werden.',

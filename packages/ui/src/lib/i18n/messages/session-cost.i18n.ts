@@ -12,6 +12,18 @@ export const sessionCostI18n = {
     'chat.toast.sessionCost.title': 'Session cost passed {threshold}',
     'chat.toast.sessionCost.openSession': 'Open session',
   },
+  ru: {
+    'settings.openchamber.sessionCost.title': 'Стоимость сессии',
+    'settings.openchamber.sessionCost.field.enabled': 'Предупреждать, когда сессия становится дорогой',
+    'settings.openchamber.sessionCost.field.enabledInfo': 'Стоимость в Статусе работы становится жёлтой, а затем красной, когда сессия и её субагенты превышают эти суммы. Пока сессия выполняется, уведомление появляется в момент, когда одна из сумм превышена. Суммы — это то, что сообщает OpenCode; подписка может их не выставлять.',
+    'settings.openchamber.sessionCost.field.warnAt': 'Жёлтая от',
+    'settings.openchamber.sessionCost.field.warnAtAria': 'Стоимость сессии, от которой индикатор желтеет, в долларах США',
+    'settings.openchamber.sessionCost.field.criticalAt': 'Красная от',
+    'settings.openchamber.sessionCost.field.criticalAtAria': 'Стоимость сессии, от которой индикатор краснеет, в долларах США',
+    'settings.openchamber.sessionCost.field.orderError': 'Жёлтая должна быть ниже красной. Пока это не так, сохраняются последние подходящие значения.',
+    'chat.toast.sessionCost.title': 'Стоимость сессии превысила {threshold}',
+    'chat.toast.sessionCost.openSession': 'Открыть сессию',
+  },
   de: {
     'settings.openchamber.sessionCost.title': 'Sitzungskosten',
     'settings.openchamber.sessionCost.field.enabled': 'Warnen, wenn eine Sitzung teuer wird',

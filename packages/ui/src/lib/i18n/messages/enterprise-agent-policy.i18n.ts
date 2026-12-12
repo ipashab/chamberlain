@@ -4,6 +4,10 @@ export const enterpriseAgentPolicyI18n = {
     'settings.enterprise.managedBy': 'Managed by {organization}.',
     'settings.enterprise.managedByAdministrator': 'Managed by your administrator.',
   },
+  ru: {
+    'settings.enterprise.managedBy': 'Управляется {organization}.',
+    'settings.enterprise.managedByAdministrator': 'Управляется вашим администратором.',
+  },
   ar: {
     'settings.enterprise.managedBy': 'تتم إدارته بواسطة {organization}.',
     'settings.enterprise.managedByAdministrator': 'يديره المسؤول لديك.',

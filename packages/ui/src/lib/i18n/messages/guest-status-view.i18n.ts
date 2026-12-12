@@ -9,6 +9,15 @@ export const guestStatusViewI18n = {
     'chat.workStatus.guestView.pointNow': '{value} · now',
     'chat.workStatus.guestView.pointAgo': '{value} · {seconds} s ago',
   },
+  ru: {
+    'chat.workStatus.guestView.reading': 'Чтение',
+    'chat.workStatus.guestView.empty': 'Пока нечего показать',
+    'chat.workStatus.guestView.unreachable': 'Сервис расширения не ответил.',
+    'chat.workStatus.guestView.invalid': 'Сервис расширения прислал то, что приложение не может показать.',
+    'chat.workStatus.guestView.actionFailed': 'Расширение не смогло этого сделать.',
+    'chat.workStatus.guestView.pointNow': '{value} · сейчас',
+    'chat.workStatus.guestView.pointAgo': '{value} · {seconds} с назад',
+  },
   de: {
     'chat.workStatus.guestView.reading': 'Wird gelesen',
     'chat.workStatus.guestView.empty': 'Noch nichts anzuzeigen',

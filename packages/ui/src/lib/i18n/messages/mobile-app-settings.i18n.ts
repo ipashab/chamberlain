@@ -8,6 +8,14 @@ export const mobileAppSettingsI18n = {
     'settings.mobileApp.keepScreenAwake.option.working': 'While working',
     'settings.mobileApp.keepScreenAwake.option.always': 'Always',
   },
+  ru: {
+    'settings.layout.general.mobileApp.title': 'Мобильное приложение',
+    'settings.mobileApp.keepScreenAwake.label': 'Не выключать экран',
+    'settings.mobileApp.keepScreenAwake.info': 'В режиме «Во время работы» экран не гаснет, пока работает открытая сессия или один из её субагентов. Действует только на этом устройстве.',
+    'settings.mobileApp.keepScreenAwake.option.off': 'Выключено',
+    'settings.mobileApp.keepScreenAwake.option.working': 'Во время работы',
+    'settings.mobileApp.keepScreenAwake.option.always': 'Всегда',
+  },
   nl: {
     'settings.layout.general.mobileApp.title': 'Mobiele app',
     'settings.mobileApp.keepScreenAwake.label': 'Scherm aan houden',

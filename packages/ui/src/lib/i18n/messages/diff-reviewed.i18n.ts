@@ -12,6 +12,18 @@ export const diffReviewedI18n = {
     'walkthrough.action.collapseAllSteps': 'Collapse all steps',
     'walkthrough.action.expandAllSteps': 'Expand all steps',
   },
+  ru: {
+    'diffView.reviewed.unreviewedOnly': 'Только непросмотренные файлы',
+    'diffView.reviewed.allReviewed': 'Все файлы просмотрены',
+    'diffView.actions.markReviewed': 'Отметить просмотренным',
+    'diffView.actions.unmarkReviewed': 'Снять отметку о просмотре',
+    'diffView.reviewed.label': 'Просмотрено',
+    'diffView.reviewed.progress': 'Просмотрено {reviewed} из {total}',
+    'walkthrough.stop.collapseAria': 'Свернуть шаг: {title}',
+    'walkthrough.stop.expandAria': 'Развернуть шаг: {title}',
+    'walkthrough.action.collapseAllSteps': 'Свернуть все шаги',
+    'walkthrough.action.expandAllSteps': 'Развернуть все шаги',
+  },
   de: {
     'diffView.reviewed.unreviewedOnly': 'Nur ungeprüfte Dateien',
     'diffView.reviewed.allReviewed': 'Alle Dateien geprüft',

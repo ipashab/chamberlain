@@ -7,6 +7,13 @@ export const browserAuthI18n = {
     'contextPanel.browser.auth.signIn': 'Sign in',
     'contextPanel.browser.auth.retry': 'Wrong username or password',
   },
+  ru: {
+    'contextPanel.browser.auth.title': 'Вход на {site}',
+    'contextPanel.browser.auth.username': 'Имя пользователя',
+    'contextPanel.browser.auth.password': 'Пароль',
+    'contextPanel.browser.auth.signIn': 'Войти',
+    'contextPanel.browser.auth.retry': 'Неверное имя пользователя или пароль',
+  },
   de: {
     'contextPanel.browser.auth.title': 'Bei {site} anmelden',
     'contextPanel.browser.auth.username': 'Benutzername',

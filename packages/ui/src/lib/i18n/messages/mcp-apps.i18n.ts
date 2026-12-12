@@ -10,6 +10,16 @@ export const mcpAppsI18n = {
     'chat.mcpApp.shownLarger': 'Shown in a larger window',
     'chat.mcpApp.messageAdded': 'Added text from the {server} app to your message',
   },
+  ru: {
+    'chat.mcpApp.title': 'Приложение {server}',
+    'chat.mcpApp.loading': 'Загружается приложение {server}',
+    'chat.mcpApp.failed': 'Не удалось загрузить приложение {server}.',
+    'chat.mcpApp.unsupported': 'Сервер не прислал HTML-страницу для этого приложения.',
+    'chat.mcpApp.retry': 'Повторить',
+    'chat.mcpApp.fullscreen': 'Открыть в большем окне',
+    'chat.mcpApp.shownLarger': 'Показано в большем окне',
+    'chat.mcpApp.messageAdded': 'Текст из приложения {server} добавлен в ваше сообщение',
+  },
   nl: {
     'chat.mcpApp.title': '{server}-app',
     'chat.mcpApp.loading': 'De {server}-app laden',

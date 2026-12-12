@@ -8,6 +8,14 @@ export const documentToolbarI18n = {
     'documentToolbar.wrapLines': 'Wrap lines',
     'documentToolbar.autoSave': 'Auto-save',
   },
+  ru: {
+    'documentToolbar.moreActions': 'Ещё действия',
+    'documentToolbar.preview': 'Предпросмотр',
+    'documentToolbar.tableView': 'Табличный вид',
+    'documentToolbar.treeView': 'Древовидный вид',
+    'documentToolbar.wrapLines': 'Переносить строки',
+    'documentToolbar.autoSave': 'Автосохранение',
+  },
   nl: {
     'documentToolbar.moreActions': 'Meer acties',
     'documentToolbar.preview': 'Voorbeeld',

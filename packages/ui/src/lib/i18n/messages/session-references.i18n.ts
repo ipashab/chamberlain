@@ -8,6 +8,14 @@ export const sessionReferencesI18n = {
     'chat.fileMentionAutocomplete.sessionArchived': "archived",
     'chat.sessionReference.unavailable': "That session or message isn't on this server, or couldn't be read. Its link stays as text.",
   },
+  ru: {
+    'sessions.sidebar.session.menu.copySessionLink': 'Скопировать ссылку на сессию',
+    'sessions.sidebar.session.copySessionLink.success': 'Ссылка на сессию скопирована',
+    'sessions.sidebar.session.copySessionLink.error': 'Не удалось скопировать ссылку на сессию',
+    'commandPalette.item.copySessionLink': 'Скопировать ссылку на сессию',
+    'chat.fileMentionAutocomplete.sessionArchived': 'в архиве',
+    'chat.sessionReference.unavailable': 'Такой сессии или сообщения нет на этом сервере, или их не удалось прочитать. Ссылка остаётся текстом.',
+  },
   de: {
     'sessions.sidebar.session.menu.copySessionLink': "Sitzungslink kopieren",
     'sessions.sidebar.session.copySessionLink.success': "Sitzungslink kopiert",

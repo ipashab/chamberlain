@@ -8,6 +8,15 @@ export const customProviderPricesI18n = {
     'settings.providers.page.custom.models.cacheWritePrice': 'Cache write price',
     'settings.providers.page.custom.error.price': 'Enter a number of 0 or more',
   },
+  ru: {
+    'settings.providers.page.custom.models.prices': 'Цены за 1 млн токенов (USD)',
+    'settings.providers.page.custom.models.pricesInfo': 'Используются при расчёте стоимости сессий и в окне выбора модели. Оставьте все четыре поля пустыми, чтобы сохранить цену из стандартных значений модели, если она там задана.',
+    'settings.providers.page.custom.models.inputPrice': 'Цена ввода',
+    'settings.providers.page.custom.models.outputPrice': 'Цена вывода',
+    'settings.providers.page.custom.models.cacheReadPrice': 'Цена чтения кэша',
+    'settings.providers.page.custom.models.cacheWritePrice': 'Цена записи кэша',
+    'settings.providers.page.custom.error.price': 'Введите число не меньше 0',
+  },
   nl: {
     'settings.providers.page.custom.models.prices': 'Prijzen per 1M tokens (USD)',
     'settings.providers.page.custom.models.pricesInfo': 'Gebruikt voor sessiekosten en de modelkiezer. Laat alle vier leeg om de prijs uit Modelstandaarden van te houden, als die is ingesteld.',

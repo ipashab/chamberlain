@@ -7,6 +7,10 @@ export const projectKnowledgeSettingsI18n = {
     'settings.openchamber.tools.field.agentKnowledgeToolAria': "Project knowledge tool",
     'settings.openchamber.tools.field.agentKnowledgeToolSummary': "Let agents read and update the project's notes, todos and plans.",
   },
+  ru: {
+    'settings.extensions.capability.knowledge': 'Читать планы и todo проекта',
+    'settings.extensions.capability.knowledge.detail': 'Видеть планы и todo в разделе «Знания проекта» каждого добавленного вами проекта, включая личные планы, и открывать план. Заметки и память агента остаются личными. Ничего нельзя изменить.',
+  },
   nl: {
     'settings.extensions.capability.knowledge': 'Projectplannen en taken lezen',
     'settings.extensions.capability.knowledge.detail': 'Bekijk de plannen en taken in Projectkennis voor elk project dat u hebt toegevoegd, inclusief persoonlijke plannen, en open een plan. Notities en het geheugen van agents blijven privé. Er kan niets worden gewijzigd.',

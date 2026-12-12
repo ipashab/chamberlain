@@ -1012,7 +1012,7 @@ export const fileArtifactsI18n = {
     'filesView.artifact.office.invalidFormula': 'В этой формуле ошибка. Проверьте её и попробуйте ещё раз.',
     'filesView.artifact.office.locked': 'заблокирован',
     'filesView.artifact.office.externalResultsSingle': '{count} формула не пересчитана здесь',
-    'filesView.artifact.office.externalResultsPlural': '{count} формул не пересчитано здесь',
+    'filesView.artifact.office.externalResultsPlural': 'Формул не пересчитано здесь: {count}',
     'filesView.artifact.office.externalResultsHint': 'В них функции, которые OpenChamber вычислить не может. Файл хранит сохранённый в нём результат, пока таблицу не откроет ваше приложение.',
     'filesView.artifact.notebook.unreadable': 'Этот блокнот не удаётся прочитать. Переключитесь на исходник, чтобы посмотреть файл.',
     'filesView.artifact.notebook.cells': '{count} ячеек',

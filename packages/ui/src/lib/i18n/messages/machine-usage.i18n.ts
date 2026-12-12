@@ -7,6 +7,13 @@ export const machineUsageI18n = {
     'settings.usage.page.state.setUpOnMachine': 'Set this up in OpenChamber on {machine}.',
     'header.services.lastKnown': 'Last known',
   },
+  ru: {
+    'settings.machineUnavailable.outdated.usageDescription': 'На ней работает устаревшая версия OpenChamber, которая не может передать данные о расходе. Обновите OpenChamber на машине {machine} и попробуйте ещё раз.',
+    'settings.machineUnavailable.forbidden.usageDescription': 'Её политика или настройки доступа не разрешают этому компьютеру читать данные о расходе. Разрешите это на машине {machine} или добавьте машину заново, затем попробуйте ещё раз.',
+    'settings.usage.sidebar.machinePickerHint': 'Показан расход на машине {machine}. Нажмите, чтобы переключить машину.',
+    'settings.usage.page.state.setUpOnMachine': 'Настройте это в OpenChamber на машине {machine}.',
+    'header.services.lastKnown': 'Последние известные значения',
+  },
   de: {
     'settings.machineUnavailable.outdated.usageDescription': 'Dort läuft ein älteres OpenChamber, das seine Nutzung nicht teilen kann. Aktualisiere OpenChamber auf {machine} und versuche es erneut.',
     'settings.machineUnavailable.forbidden.usageDescription': 'Ihre Richtlinie oder Zugriffseinstellungen erlauben diesem Computer nicht, ihre Nutzung zu lesen. Erlaube es auf {machine} oder füge die Maschine erneut hinzu und versuche es dann noch einmal.',

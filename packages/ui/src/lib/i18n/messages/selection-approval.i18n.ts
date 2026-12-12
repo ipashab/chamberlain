@@ -5,6 +5,11 @@ export const selectionApprovalI18n = {
     'settings.openchamber.visual.field.selectionApprovalText': 'Selection approval text',
     'settings.openchamber.visual.field.selectionApprovalTextInfo': 'Custom feedback for the approval shortcut on selected assistant text. Leave empty to use the default.',
   },
+  ru: {
+    'chat.textSelection.title.approveSelection': 'Одобрить выделение',
+    'settings.openchamber.visual.field.selectionApprovalText': 'Текст одобрения выделения',
+    'settings.openchamber.visual.field.selectionApprovalTextInfo': 'Свой текст отзыва для горячей клавиши одобрения выделенного текста ассистента. Оставьте поле пустым, чтобы использовать текст по умолчанию.',
+  },
   ar: {
     'chat.textSelection.title.approveSelection': 'الموافقة على النص المحدد',
     'settings.openchamber.visual.field.selectionApprovalText': 'نص الموافقة على التحديد',

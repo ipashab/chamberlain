@@ -12,6 +12,18 @@ export const contextWindowI18n = {
     'contextPanel.window.blocked': 'The browser blocked the new window. Allow pop-ups for this site and try again.',
     'contextPanel.window.failed': "Couldn't open the panel window.",
   },
+  ru: {
+    'contextPanel.zone.dropCenter': 'Центр',
+    'contextPanel.zone.moveCenter': 'Переместить панель в центр',
+    'contextPanel.window.open': 'Открыть панель в отдельном окне',
+    'contextPanel.window.return': 'Вернуть панель в окно чата',
+    'contextPanel.window.show': 'Показать окно панели',
+    'contextPanel.window.returnHere': 'Вернуть панель в это окно',
+    'contextPanel.window.title': 'Панель',
+    'contextPanel.window.empty': 'Откройте что-нибудь из панели поверхностей или перетащите сюда вкладку',
+    'contextPanel.window.blocked': 'Браузер заблокировал новое окно. Разрешите всплывающие окна для этого сайта и попробуйте ещё раз.',
+    'contextPanel.window.failed': 'Не удалось открыть окно панели.',
+  },
   ar: {
     'contextPanel.zone.dropCenter': 'الوسط',
     'contextPanel.zone.moveCenter': 'نقل اللوحة إلى الوسط',

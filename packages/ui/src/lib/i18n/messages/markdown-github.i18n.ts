@@ -8,6 +8,14 @@ export const markdownGithubI18n = {
     'chat.markdown.alert.caution': 'Caution',
     'chat.markdown.suggestion.title': 'Suggested change',
   },
+  ru: {
+    'chat.markdown.alert.note': 'Примечание',
+    'chat.markdown.alert.tip': 'Совет',
+    'chat.markdown.alert.important': 'Важно',
+    'chat.markdown.alert.warning': 'Предупреждение',
+    'chat.markdown.alert.caution': 'Осторожно',
+    'chat.markdown.suggestion.title': 'Предложенное изменение',
+  },
   de: {
     'chat.markdown.alert.note': 'Hinweis',
     'chat.markdown.alert.tip': 'Tipp',

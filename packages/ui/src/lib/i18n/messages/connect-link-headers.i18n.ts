@@ -11,6 +11,17 @@ export const connectLinkHeadersI18n = {
     'connectLink.headers.mobileUnsupported': 'This link carries request headers, which the mobile app cannot use from a link yet. Add the server by its address and enter the headers there.',
     'connectLink.headers.computerUnsupported': 'This link adds a computer and carries request headers, which adding a computer cannot use yet. Ask for a link without headers, or add the server as a remote instance and enter the headers there.',
   },
+  ru: {
+    'connectLink.headers.confirmTitle': 'Подключиться с заголовками запроса?',
+    'connectLink.headers.confirmMessage': 'Эта ссылка добавляет {origin} как удалённый инстанс и отправляет эти заголовки запроса с каждым запросом к нему:\n{headers}\n\nСсылка содержит учётные данные: любой, у кого она есть, сможет их использовать. Продолжайте, только если вы доверяете этому серверу и получили ссылку от того, кому доверяете.',
+    'connectLink.headers.confirmAction': 'Подключиться',
+    'connectLink.headers.cancel': 'Отменить',
+    'connectLink.headers.error.invalid-headers': 'Эта ссылка содержит заголовки запроса, которые OpenChamber не передаёт (например, Host, Cookie, Origin или Authorization), либо некорректный заголовок. Запросите новую ссылку.',
+    'connectLink.headers.error.insecure-origin': 'Эта ссылка отправила бы заголовки запроса по открытому http:// на публичный адрес — их сможет прочитать любой на пути. Запросите ссылку с https://.',
+    'connectLink.headers.error.single-address': 'Ссылка с заголовками запроса должна указывать ровно на один адрес сервера. Запросите ссылку с одним адресом.',
+    'connectLink.headers.mobileUnsupported': 'Эта ссылка содержит заголовки запроса, которые мобильное приложение пока не может принять из ссылки. Добавьте сервер по адресу и введите заголовки там.',
+    'connectLink.headers.computerUnsupported': 'Эта ссылка добавляет компьютер и содержит заголовки запроса, которые при добавлении компьютера пока не поддерживаются. Запросите ссылку без заголовков или добавьте сервер как удалённый инстанс и введите заголовки там.',
+  },
   de: {
     'connectLink.headers.confirmTitle': 'Mit Anfrage-Headern verbinden?',
     'connectLink.headers.confirmMessage': 'Dieser Link fügt {origin} als Remote-Instanz hinzu und sendet bei jeder Anfrage dorthin diese Anfrage-Header:\n{headers}\n\nDer Link enthält Zugangsdaten: Wer ihn hat, kann sie nutzen. Fahre nur fort, wenn du diesem Server vertraust und den Link von jemandem hast, dem du vertraust.',

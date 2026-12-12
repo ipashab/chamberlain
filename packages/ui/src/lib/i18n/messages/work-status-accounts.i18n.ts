@@ -10,6 +10,17 @@ export const workStatusAccountsI18n = {
     'chat.workStatus.usageAccounts.stale': 'Stale',
     'chat.workStatus.usageAccounts.sampledAt': 'Last successful read: {time}',
   },
+  ru: {
+    'chat.workStatus.usageAccounts.toggle': 'Показать все аккаунты',
+    'chat.workStatus.usageAccounts.expired': 'Срок действия входа истёк.',
+    'chat.workStatus.usageAccounts.reconnect': 'Переподключитесь в разделе Провайдеры',
+    'chat.workStatus.usageAccounts.cooldown': 'Лимит запросов провайдера. Повторите через {time}.',
+    'chat.workStatus.usageAccounts.rateLimited': 'Лимит запросов провайдера.',
+    'chat.workStatus.usageAccounts.missing': 'Нет сохранённого входа для показа расхода.',
+    'chat.workStatus.usageAccounts.refreshError': 'Не удалось обновить данные о расходе.',
+    'chat.workStatus.usageAccounts.stale': 'Устарело',
+    'chat.workStatus.usageAccounts.sampledAt': 'Последнее успешное чтение: {time}',
+  },
   ar: {
     'chat.workStatus.usageAccounts.toggle': 'عرض كل الحسابات',
     'chat.workStatus.usageAccounts.expired': 'انتهت صلاحية تسجيل الدخول.',
