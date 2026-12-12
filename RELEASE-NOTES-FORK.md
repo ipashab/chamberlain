@@ -1,14 +1,47 @@
 # OpenChamber fork release notes
 
-**Base:** upstream `openchamber/openchamber` @ v2.9.1 (`c772f82e2e`,
-`v2.9.1` merged whole). The fork numbers its own patches on top
-with the `forkN` marker — `2.9.1-fork1` on `v2.9.1`, `2.9.0-fork1` on `v2.9.0`, `2.8.1-fork1` on `v2.8.1`, `2.8.0-fork1` on `v2.8.0`, `2.7.3-fork1` on `v2.7.3`, `2.7.1-fork1` on `v2.7.1`, `2.7.0-fork1` on `v2.7.0`, `2.6.0-fork3`, `2.6.0-fork2` and `2.6.0-fork1` on `v2.6.0`, `2.5.3-fork2` and `2.5.3-fork1` on `2.5.3`, `2.5.2-fork1` on `v2.5.2`, and before that
+**Base:** upstream `openchamber/openchamber` @ v2.10.0 (`1232eeb7bb`,
+`v2.10.0` merged whole). The fork numbers its own patches on top
+with the `forkN` marker — `2.10.0-fork1` on `v2.10.0`, `2.9.1-fork1` on `v2.9.1`, `2.9.0-fork1` on `v2.9.0`, `2.8.1-fork1` on `v2.8.1`, `2.8.0-fork1` on `v2.8.0`, `2.7.3-fork1` on `v2.7.3`, `2.7.1-fork1` on `v2.7.1`, `2.7.0-fork1` on `v2.7.0`, `2.6.0-fork3`, `2.6.0-fork2` and `2.6.0-fork1` on `v2.6.0`, `2.5.3-fork2` and `2.5.3-fork1` on `2.5.3`, `2.5.2-fork1` on `v2.5.2`, and before that
 `2.5.0-forkN` on `2.5.0` (`ad73d11a6`, merged whole in `594d0d09f`), then
 earlier tags below. Each release's notes below carry only that release's
 changes; `fork1` sections are that base's whole fork delta, so their
 base-move section names the upstream highlights and the release's own
 section the fork's work. The upstream releases' own notes live whole in
-`changelog/` — `2.9.1.md`, `2.9.0.md`, `2.8.2.md`, `2.8.1.md`, `2.7.3.md`, `2.7.2.md`, `2.7.1.md`, `2.7.0.md`, `2.6.0.md`, `2.5.3.md`, `2.5.2.md`, `2.5.1.md` and down.
+`changelog/` — `2.10.0.md`, `2.9.1.md`, `2.9.0.md`, `2.8.2.md`, `2.8.1.md`, `2.7.3.md`, `2.7.2.md`, `2.7.1.md`, `2.7.0.md`, `2.6.0.md`, `2.5.3.md`, `2.5.2.md`, `2.5.1.md` and down.
+
+---
+
+## `2.10.0-fork1` — upstream `v2.10.0` whole: your other machines run in one window, and chats show interactive MCP Apps
+
+**The base moves to upstream `v2.10.0`.** **Machines run sessions on your
+other computers from one window**: add a computer in Settings > Machines
+and pick it when starting a session — its chats, files, Git, terminal and
+dev server previews open right here. Move session continues a
+conversation on another machine with the uncommitted changes to tracked
+files, a paired machine's settings, providers and usage are managed
+without leaving the window, and agents can start sessions on a paired
+machine or on whichever one is least busy. **Agents' tool calls can show
+interactive MCP Apps** — their buttons and forms work right in the chat —
+and chats send audio and video to models that accept them. Files search
+inside themselves from the main window, Work Status lists unused limit
+resets and every signed-in account, mobile takes photos straight into a
+message, and the Low Contrast themes arrive as the app learns Italian
+and Galician. Bundled OpenCode 2.5.1; Electron stays 45.6.1.
+
+**The fork's own decisions survive the merge.** The region tree, the
+fork's tools (team, tracker, contacts, backlog, debugger), the spare-model
+chain, the Chamberlain flavor packaging and the version `2.10.0-fork1`
+are as they were. Upstream's redesigned panel surfaces leave the region
+tree standing, so the files only that chrome used did not survive the
+merge — ContextPagesHeader, the panel reveal menu item,
+PullRequestPanelContent, SideChatSessionLine and FolderGonePane — nor
+did three exports its new dead-code gate found caller-less
+(`refreshTrackerBoard`, `SourceBoardTrackerReply`, `useGuestTabsInScope`).
+The message queue's persistence now merges rows upstream's way, through
+the same three-way primitive the panels use, and a first-ever flush keeps
+the whole queue; upstream's legacy add-selection-to-chat button branch
+is gone, its keyboard shortcut stays.
 
 ---
 
