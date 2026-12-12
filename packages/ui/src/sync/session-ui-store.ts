@@ -24,8 +24,13 @@ import { isDirectoryUnknown, useDirectoryStore } from "@/stores/useDirectoryStor
 import { useSessionGroupPresetsStore } from "@/stores/useSessionGroupPresetsStore"
 import { fileDraftSessionInFolder } from "./draft-folder-target"
 import { useSessionTabsStore } from "@/stores/useSessionTabsStore"
-import { selectCommandsForDirectory, useCommandsStore } from "@/stores/useCommandsStore"
-import { selectAvailableSkillsForDirectory, useSkillsStore } from "@/stores/useSkillsStore"
+import {
+  expandSlashCommandGoalObjective,
+  parseLeadingSlash,
+  resolveGoalObjective,
+} from "./slash-invocation"
+export { expandSlashCommandGoalObjective, resolveGoalObjective }
+import { resolveSlashRoute } from "./slash-route"
 import { getDeferredSafeStorage } from "@/stores/utils/safeStorage"
 import { markPendingUserSendAnimation } from "@/lib/userSendAnimation"
 import { prepareUserMessageResume } from "./user-message-resume"
@@ -33,7 +38,8 @@ import { normalizePath } from "@/lib/pathNormalization"
 import { descendingId } from "@/lib/opencode/ids"
 import { CHAT_DRAFT_PROJECT_ID, captureChatDirectoryCleanup as captureChatCleanup, createChatDirectory, deleteChatDirectory, getChatsRoot, isChatDirectoryPath, resolveChatsRootDirectory, warmChatsRootDirectory } from "@/lib/chatDirectories"
 import { isSpaceArchiveDirectory } from "@/lib/spaces/space-archives"
-import { isSpaceDirectory } from "@/lib/spaces/space-route"
+import { traitsOf } from "@/lib/locations/traits"
+import { isSameUpstream, machineProjectOf, nodeIdOfLocation } from "@/lib/locations/location"
 import { isSpaceDirectoryClosedToNewSessions } from "@/lib/spaces/spaces-store"
 import { isVSCodeRuntime } from "@/lib/desktop"
 import { isVSCodeWithoutWorkspace } from "@/lib/vscodeBootstrap"
@@ -44,9 +50,10 @@ import { waitForWorktreeBootstrap } from "@/lib/worktrees/worktreeBootstrap"
 import { getWorktreeSetupWaitEnabled } from "@/lib/openchamberConfig"
 import { resolveCreatedWorktreeStartDirectory, resolveStartDirectory, resolveWorktreeStartDirectory } from "@/lib/worktrees/worktreeStartDirectory"
 import { resolveProjectForSessionDirectory } from "@/lib/projectResolution"
+import { resolveDraftProjectForDirectory } from "./draft-project"
 import { isCheckoutRoot } from "@/lib/worktrees/integrateCheckouts"
 import type { ReadOnlySessionAssociation } from "@/lib/worktrees/readOnlySessionAssociation"
-import { admitSession, confirmNestedSessionTrust, isSessionAdmitted, nestedLineageProject, resolveAdmittedSessionProject, resolveProjectRefForWorktreeDirectory, withAdmittedLineage } from "./session-admission"
+import { admitSession, confirmNestedSessionTrust, isMachineWorktreeOfProject, isSessionAdmitted, nestedLineageProject, resolveAdmittedSessionProject, resolveProjectRefForWorktreeDirectory, withAdmittedLineage } from "./session-admission"
 import { isSessionDirectoryAdmitted } from "./session-admission-rule"
 import { revertAndReportFiles } from "./revert-outcome"
 import {
@@ -116,41 +123,7 @@ import {
   useInputHistoryStore,
 } from '@/stores/useInputHistoryStore'
 
-type GoalCommand = { name: string; template?: string }
-
-export function expandSlashCommandGoalObjective(content: string, commands: GoalCommand[]): string {
-  if (!content.startsWith("/")) return content
-  const [head, ...tail] = content.split(" ")
-  const command = commands.find((candidate) => candidate.name === head.slice(1))
-  if (!command?.template?.trim()) return content
-  const argumentsText = tail.join(" ")
-  if (command.template.includes("$ARGUMENTS")) {
-    return command.template.replaceAll("$ARGUMENTS", argumentsText)
-  }
-
-  const positions = [...command.template.matchAll(/\$(\d+)/g)].map((match) => Number(match[1]))
-  if (positions.length > 0) {
-    const parsedArguments = [...argumentsText.matchAll(/"([^"]*)"|'([^']*)'|(\S+)/g)]
-      .map((match) => match[1] ?? match[2] ?? match[3] ?? "")
-    const lastPosition = Math.max(...positions)
-    return command.template.replace(/\$(\d+)/g, (_match, value: string) => {
-      const position = Number(value)
-      return position === lastPosition
-        ? parsedArguments.slice(position - 1).join(" ")
-        : (parsedArguments[position - 1] ?? "")
-    })
-  }
-
-  return argumentsText ? `${command.template}\n\n${argumentsText}` : command.template
-}
-
-export function resolveGoalObjective(content: string, directory: string | null | undefined): string {
-  if (!content.startsWith("/")) return content
-  return expandSlashCommandGoalObjective(content, selectCommandsForDirectory(useCommandsStore.getState(), directory))
-}
-
-
-export async function routeMessage(params: Pick<SendMessageOptions, "isCurrentRuntime" | "keepSessionModel" | "keepSessionAgent" | "shownModelFallback"> & {
+export async function routeMessage(params: Pick<SendMessageOptions, "isCurrentRuntime" | "keepSessionModel" | "keepSessionAgent" | "shownModelFallback" | "messageIds" | "slashRoute"> & {
   runtimeKey?: string
   sessionId: string
   directory?: string | null
@@ -162,13 +135,13 @@ export async function routeMessage(params: Pick<SendMessageOptions, "isCurrentRu
   variant?: string | null
   inputMode?: "normal" | "shell"
   files?: Array<{ type: "file"; mime: string; url: string; filename: string }>
-  additionalParts?: Array<{ text: string; synthetic?: boolean; metadata?: ContextPartMetadata; files?: Array<{ type: "file"; mime: string; url: string; filename: string }> }>
+  additionalParts?: Array<{ id?: string; text: string; synthetic?: boolean; metadata?: ContextPartMetadata; files?: Array<{ type: "file"; mime: string; url: string; filename: string }> }>
   appendSubmissions?: () => void
   delivery?: 'steer'
   skills?: SkillMentions
   metadata?: Metadata
   ready?: Promise<void>
-  beforeSend?: () => void
+  beforeSend?: () => void | Promise<void>
   onMessageMinted?: (messageId: string) => void
   markBusy?: boolean
 }): Promise<'command' | 'prompt' | 'shell'> {
@@ -183,7 +156,7 @@ export async function routeMessage(params: Pick<SendMessageOptions, "isCurrentRu
   const sendSelection = () => resolveCheckedSendSelection(params.sessionId, sendDirectory(), params)
   const contextItems = (params.additionalParts ?? [])
     .filter((part) => part.text.trim().length > 0)
-    .map((part) => ({ text: part.text, metadata: part.metadata }))
+    .map((part) => ({ id: part.id, text: part.text, metadata: part.metadata }))
   const skillInstructionContext = (): Array<{ text: string }> => {
     const text = params.skills?.names.length ? params.skills.instructionFor(params.skills.names) : null
     return text ? [{ text }] : []
@@ -191,7 +164,7 @@ export async function routeMessage(params: Pick<SendMessageOptions, "isCurrentRu
   if (params.inputMode === "shell") {
     await params.ready
     assertRuntimeCurrent()
-    params.beforeSend?.()
+    await params.beforeSend?.()
     await commitStagedRevert(params.sessionId, sendDirectory())
     await opencodeClient.shellSession({
       runtimeKey: params.runtimeKey,
@@ -204,75 +177,53 @@ export async function routeMessage(params: Pick<SendMessageOptions, "isCurrentRu
 
   const sendFiles = await filesForModel(params, [...(params.files ?? []), ...(params.additionalParts ?? []).flatMap((part) => part.files ?? [])], requestDirectory, params.isCurrentRuntime ?? captureRuntimeInstance())
 
+  let promptContent = params.content
   let skills = params.skills
-  if (params.content.startsWith("/")) {
-    const [head, ...tail] = params.content.split(" ")
-    const cmdName = head.slice(1)
-
-    let matchedCommand = selectCommandsForDirectory(useCommandsStore.getState(), requestDirectory)
-      .find((c) => c.name === cmdName)
-    let matchedSkill = selectAvailableSkillsForDirectory(useSkillsStore.getState(), requestDirectory)
-      .find((s) => s.name === cmdName)
-
-    if (!matchedCommand && !matchedSkill) {
-      const [liveCommands, skillsLoaded] = await Promise.all([
-        opencodeClient.listCommands(requestDirectory),
-        useSkillsStore.getState().loadSkills(requestDirectory),
-      ])
-      matchedCommand = liveCommands.find((c) => c.name === cmdName)
-      if (!matchedCommand) {
-        if (!skillsLoaded) {
-          throw new Error(`Could not load skills to resolve /${cmdName}`)
-        }
-        matchedSkill = selectAvailableSkillsForDirectory(useSkillsStore.getState(), requestDirectory)
-          .find((s) => s.name === cmdName)
-      }
-    }
-
-    if (matchedCommand) {
-      await params.ready
-      assertRuntimeCurrent()
-      await waitForPendingRevert(params.sessionId, sendDirectory())
-      assertRuntimeCurrent()
-      params.appendSubmissions?.()
-      const commandContext = [
-        ...contextItems,
-        ...skillInstructionContext(),
-      ]
-      const revertStaged = getSyncSessions(sendDirectory()).some((session) => session.id === params.sessionId && session.revert)
-      await opencodeClient.sendCommand({
-        runtimeKey: params.runtimeKey,
-        id: params.sessionId,
-        resolveSelection: sendSelection,
-        command: cmdName,
-        arguments: tail.join(" "),
-        files: sendFiles,
-        context: commandContext.length > 0 ? commandContext : undefined,
-        delivery: params.delivery,
-        directory: sendDirectory(),
-        beforeSend: params.beforeSend,
-        commitRevert: revertStaged ? () => commitSessionRevert(params.sessionId, sendDirectory()) : undefined,
-      })
-      return 'command'
-    }
-
-    if (matchedSkill) {
-      skills = {
-        names: [...new Set([matchedSkill.name, ...(params.skills?.names ?? [])])],
-        instructionFor: params.skills?.instructionFor ?? buildSkillMentionInstruction,
-      }
+  const parsedSlash = parseLeadingSlash(params.content)
+  const route = params.slashRoute ?? await resolveSlashRoute(params.content, requestDirectory)
+  if (parsedSlash && route.kind === "command") {
+    await params.ready
+    assertRuntimeCurrent()
+    await waitForPendingRevert(params.sessionId, sendDirectory())
+    assertRuntimeCurrent()
+    params.appendSubmissions?.()
+    const commandContext = [
+      ...contextItems,
+      ...skillInstructionContext(),
+    ]
+    const revertStaged = getSyncSessions(sendDirectory()).some((session) => session.id === params.sessionId && session.revert)
+    await opencodeClient.sendCommand({
+      runtimeKey: params.runtimeKey,
+      id: params.sessionId,
+      resolveSelection: sendSelection,
+      command: route.name,
+      arguments: parsedSlash.argumentsText,
+      files: sendFiles,
+      context: commandContext.length > 0 ? commandContext : undefined,
+      delivery: params.delivery,
+      directory: sendDirectory(),
+      beforeSend: params.beforeSend,
+      commitRevert: revertStaged ? () => commitSessionRevert(params.sessionId, sendDirectory()) : undefined,
+    })
+    return 'command'
+  }
+  if (parsedSlash && route.kind === "skill") {
+    promptContent = `/${route.name}${parsedSlash.rest}`
+    skills = {
+      names: [...new Set([route.name, ...(params.skills?.names ?? [])])],
+      instructionFor: params.skills?.instructionFor ?? buildSkillMentionInstruction,
     }
   }
 
   await optimisticSend({
     runtimeKey: params.runtimeKey,
     sessionId: params.sessionId,
-    content: params.content,
+    content: promptContent,
     directory: requestDirectory,
     files: sendFiles,
     context: contextItems,
     ready: params.ready,
-    markBusy: params.markBusy, steer: params.delivery === 'steer',
+    markBusy: params.markBusy, steer: params.delivery === 'steer', messageIds: params.messageIds,
     appendSubmissions: params.appendSubmissions,
     onOptimisticInsert: params.onMessageMinted,
     send: async (messageID, context, commitRevert) => {
@@ -282,7 +233,7 @@ export async function routeMessage(params: Pick<SendMessageOptions, "isCurrentRu
         id: params.sessionId,
         providerID: params.providerID,
         resolveSelection: sendSelection,
-        text: params.content,
+        text: promptContent,
         agentMentions: params.agentMentionName ? [{ name: params.agentMentionName }] : undefined,
         files: sendFiles,
         context: context.length > 0 ? context : undefined,
@@ -290,7 +241,7 @@ export async function routeMessage(params: Pick<SendMessageOptions, "isCurrentRu
         delivery: params.delivery,
         messageId: messageID,
         directory: sendDirectory(),
-        skills,
+        skills: skills && { ...skills, instructionId: params.messageIds?.skillInstruction },
         beforeSend: params.beforeSend,
         commitRevert,
       }).then(() => {})
@@ -359,6 +310,7 @@ export type NewSessionDraftState = {
 export type SetCurrentSessionOptions = {
   transition?: "submitted-draft"
   keepSingleProject?: boolean
+  confirmedDirectory?: boolean
 }
 
 export type SessionUIState = {
@@ -419,7 +371,7 @@ export type SessionUIState = {
     agent?: string,
     attachments?: AttachedFile[],
     agentMentionName?: string,
-    additionalParts?: Array<{ text: string; attachments?: AttachedFile[]; synthetic?: boolean; metadata?: ContextPartMetadata }>,
+    additionalParts?: Array<{ id?: string; text: string; attachments?: AttachedFile[]; synthetic?: boolean; metadata?: ContextPartMetadata }>,
     variant?: string | null,
     inputMode?: "normal" | "shell",
     options?: SendMessageOptions,
@@ -494,8 +446,6 @@ const persistDraftTarget = (target: PersistedDraftTarget): void => {
     safeStorage.setItem(DRAFT_TARGET_STORAGE_KEY, JSON.stringify(target))
   } catch { /* ignored */ }
 }
-
-const resolveDraftProjectForDirectory = resolveProjectForSessionDirectory
 
 const getAttachmentForSession = (sessionId: string | null | undefined): SessionWorktreeAttachment | undefined => {
   if (!sessionId) return undefined
@@ -581,9 +531,9 @@ const resolveSessionDirectory = (
   selected: string | null = null,
 ): string | null => {
   if (!sessionId) return null
-  const resolution = resolveSessionDirectoryFromSources(
-    collectSessionDirectorySources(sessionId, getWtMeta, selected),
-  )
+  const sources = collectSessionDirectorySources(sessionId, getWtMeta, selected)
+  if (nodeIdOfLocation(selected) && !isSameUpstream(selected, sources.authoritative)) return selected
+  const resolution = resolveSessionDirectoryFromSources(sources)
   reportSessionDirectoryConflict(sessionId, resolution)
   return resolution.directory
 }
@@ -744,7 +694,7 @@ export type PendingDraftSend = {
 }
 
 const waitForWorktreeBootstrapIfConfigured = async (directory: string | null, projectId?: string | null): Promise<void> => {
-  if (!directory || isSpaceDirectory(directory)) return
+  if (!directory || traitsOf(directory).isolated) return
   const project = resolveProjectRefForWorktreeDirectory(directory, projectId)
   if (project && await getWorktreeSetupWaitEnabled(project)) {
     await waitForWorktreeBootstrap(directory)
@@ -758,7 +708,7 @@ const projectOfWorktreeRoot = (
 ): { id: string; path: string } | null => {
   if (!directory) return null
   const target = normalizePath(directory)
-  const isWorktreeRoot = isCheckoutRoot(availableWorktreesByProject, target)
+  const isWorktreeRoot = isCheckoutRoot(availableWorktreesByProject, target) || isMachineWorktreeOfProject(target, projectId)
   return isWorktreeRoot ? resolveProjectRefForWorktreeDirectory(directory, projectId) : null
 }
 
@@ -782,7 +732,7 @@ const isRecoverableDraftDirectory = (draft: NewSessionDraftState, directory: str
   Boolean(directory)
   && draft.open
   && draft.preserveDirectoryOverride !== true
-  && !isSpaceDirectory(directory)
+  && !traitsOf(directory).foreignDisk
   && !draft.pendingWorktreeRequestId
   && !draft.bootstrapPendingDirectory
   && normalizePath(draft.directoryOverride) === normalizePath(directory)
@@ -1016,7 +966,7 @@ const finishDraftSession = (
 
   const permissionMode = permissionModeForNewSession(
     draft.permissionMode,
-    isSpaceDirectory(createdDirectory),
+    traitsOf(createdDirectory).isolated,
     useUIStore.getState().permissionDefaultMode,
   )
   if (permissionMode) {
@@ -1213,10 +1163,9 @@ export const useSessionUIStore = create<SessionUIState>()((set, get) => ({
   setCurrentSession: async (id, directoryHint?: string | null, options?: SetCurrentSessionOptions) => {
     const navigationRevision = ++admissionNavigationRevision
     if (id) {
-      const record = useGlobalSessionsStore.getState().entityById.get(id)
-      const directory = withAdmittedLineage(id, (record ? resolveGlobalSessionDirectory(record) : null)
-        ?? resolveSessionDirectory(id, (sid) => get().worktreeMetadata.get(sid))
-        ?? normalizePath(directoryHint))
+      const record = options?.confirmedDirectory ? undefined : useGlobalSessionsStore.getState().entityById.get(id)
+      const directory = options?.confirmedDirectory ? normalizePath(directoryHint) : withAdmittedLineage(id,
+        (record ? resolveGlobalSessionDirectory(record) : null) ?? resolveSessionDirectory(id, (sid) => get().worktreeMetadata.get(sid)) ?? normalizePath(directoryHint))
       if (directory && !isSessionAdmitted(directory) && nestedLineageProject(id, directory)) {
         if (!await confirmNestedSessionTrust(directory, () => navigationRevision === admissionNavigationRevision && Boolean(nestedLineageProject(id, directory)))) return
       } else if (!directory || !isSessionAdmitted(directory)) {
@@ -1248,7 +1197,7 @@ export const useSessionUIStore = create<SessionUIState>()((set, get) => ({
     const previousSessionId = get().currentSessionId
     const directoryState = useDirectoryStore.getState()
 
-    const sessionDir = resolveSessionDirectory(
+    const sessionDir = options?.confirmedDirectory ? null : resolveSessionDirectory(
       id,
       (sid) => get().worktreeMetadata.get(sid),
     )
@@ -1257,7 +1206,7 @@ export const useSessionUIStore = create<SessionUIState>()((set, get) => ({
     const resolvedDir = knownDir ?? fallbackDir
     const isGuessedDir = knownDir === null
     const projectsState = useProjectsStore.getState()
-    const sessionProject = resolvedDir
+    const sessionProject = resolvedDir && !isChatDirectoryPath(resolvedDir)
       ? resolveAdmittedSessionProject(
         id,
         resolvedDir,
@@ -1408,7 +1357,7 @@ export const useSessionUIStore = create<SessionUIState>()((set, get) => ({
     const projects = projectsState.projects
     const availableWorktreesByProject = get().availableWorktreesByProject
     const activeProject = projectsState.getActiveProject()
-    const currentDirectory = normalizePath(useDirectoryStore.getState().currentDirectory ?? null)
+    const currentDirectory = isDirectoryUnknown(useDirectoryStore.getState()) ? null : normalizePath(useDirectoryStore.getState().currentDirectory ?? null)
     const persistedTarget = readPersistedDraftTarget()
 
     const isScratchDirectory = (directory: string): boolean => isChatDirectoryPath(directory) || isSpaceArchiveDirectory(directory)
@@ -1453,8 +1402,7 @@ export const useSessionUIStore = create<SessionUIState>()((set, get) => ({
           : "chat"
     }
     const explicitProject = target === "project" && options?.selectedProjectId
-      ? projects.find((p) => p.id === options.selectedProjectId) ?? null
-      : null
+      ? projects.find((p) => p.id === options.selectedProjectId) ?? machineProjectOf(options.selectedProjectId, explicitDirectory) : null
 
     const inferredProjectFromDir = resolveDraftProjectForDirectory(projects, availableWorktreesByProject, explicitDirectory)
     const fallbackProject = (() => {
@@ -1497,7 +1445,7 @@ export const useSessionUIStore = create<SessionUIState>()((set, get) => ({
       directoryOverride: directory,
       pendingWorktreeRequestId: options?.pendingWorktreeRequestId ?? null,
       bootstrapPendingDirectory: normalizePath(options?.bootstrapPendingDirectory ?? null),
-      preserveDirectoryOverride: options?.preserveDirectoryOverride === true || isSpaceDirectory(directory),
+      preserveDirectoryOverride: options?.preserveDirectoryOverride === true || traitsOf(directory).isolated,
       parentID: options?.parentID ?? null,
       title: options?.title,
       initialPrompt: options?.initialPrompt,
@@ -1506,7 +1454,7 @@ export const useSessionUIStore = create<SessionUIState>()((set, get) => ({
       projectContextPins: options?.projectContextPins,
       lead: options?.lead === true ? true : undefined,
     }
-
+    setActiveSession("", "")
     set({
       newSessionDraft: nextDraft,
       currentSessionId: null,
@@ -1783,7 +1731,7 @@ export const useSessionUIStore = create<SessionUIState>()((set, get) => ({
     agent?: string,
     attachments?: AttachedFile[],
     agentMentionName?: string,
-    additionalParts?: Array<{ text: string; attachments?: AttachedFile[]; synthetic?: boolean; metadata?: ContextPartMetadata }>,
+    additionalParts?: Array<{ id?: string; text: string; attachments?: AttachedFile[]; synthetic?: boolean; metadata?: ContextPartMetadata }>,
     variant?: string | null,
     inputMode?: "normal" | "shell",
     options?: SendMessageOptions,
@@ -1801,10 +1749,6 @@ export const useSessionUIStore = create<SessionUIState>()((set, get) => ({
       if (capturedRuntimeKey !== getRuntimeKey() || !isCurrentRuntimeInstance()) {
         throw new Error("Message was not sent because the runtime changed.")
       }
-      const responseStyleInstruction = inputMode === "shell"
-        ? undefined
-        : fetchResponseStyleInstruction().catch(() => undefined)
-
       const queuedGoal = options?.queuedGoal
       const goalArm = inputMode === "shell" || content.trim().length === 0
         ? { armed: false, objectiveOverride: null }
@@ -1822,8 +1766,8 @@ export const useSessionUIStore = create<SessionUIState>()((set, get) => ({
       const applyArmedGoal = async (goalSessionId: string, goalDirectory: string | null | undefined) => {
         if (!goalArmed) return
         const tokenBudget = goalTokenBudget
-        const objective = goalArm.objectiveOverride?.trim() || resolveGoalObjective(content, goalDirectory)
         try {
+          const objective = goalArm.objectiveOverride?.trim() || await resolveGoalObjective(content, goalDirectory)
           await setSessionGoal(goalSessionId, goalDirectory ?? undefined, { objective, tokenBudget }, null, capturedRuntimeKey)
         } catch (error) {
           if (queuedGoal === undefined) useSessionGoalArmStore.getState().setArmed(true, goalArm.objectiveOverride)
@@ -1891,14 +1835,14 @@ export const useSessionUIStore = create<SessionUIState>()((set, get) => ({
             }
             markSessionStatus(sessionId, createdDirectory, "busy")
             await applyArmedGoal(sessionId, createdDirectory)
-            if (inputMode !== "shell") await syncSessionKnowledge(createdDirectory, sessionId, await responseStyleInstruction, capturedRuntimeKey)
+            if (inputMode !== "shell") await syncSessionKnowledge(createdDirectory, sessionId, await fetchResponseStyleInstruction(createdDirectory).catch(() => undefined), capturedRuntimeKey)
           } finally {
             resolveSessionCreated(false)
           }
         })()
         creation.catch(() => undefined)
 
-        const draftParts: Array<{ text: string; attachments?: AttachedFile[]; synthetic?: boolean; metadata?: ContextPartMetadata }> | undefined = draft.syntheticParts?.length
+        const draftParts: Array<{ id?: string; text: string; attachments?: AttachedFile[]; synthetic?: boolean; metadata?: ContextPartMetadata }> | undefined = draft.syntheticParts?.length
           ? [...(additionalParts || []), ...draft.syntheticParts]
           : additionalParts
         const historyIdentity = createInputHistoryIdentity(capturedRuntimeKey, sessionDirectory, sessionId)
@@ -1936,14 +1880,12 @@ export const useSessionUIStore = create<SessionUIState>()((set, get) => ({
             delivery: options?.delivery,
             skills: options?.skills,
             ready: creation,
-            beforeSend: () => { releaseGate(); options?.progress?.requestLeaving?.() },
+            beforeSend: () => { releaseGate(); return options?.progress?.requestLeaving?.() },
             onMessageMinted: options?.progress?.messageMinted,
             markBusy: false,
-            additionalParts: draftParts?.map((p) => ({
-              text: p.text,
-              synthetic: p.synthetic,
-              metadata: p.metadata,
-              files: p.attachments?.map((a: AttachedFile) => ({
+            additionalParts: draftParts?.map(({ attachments, ...part }) => ({
+              ...part,
+              files: attachments?.map((a: AttachedFile) => ({
                 type: "file" as const,
                 mime: a.mimeType,
                 url: a.dataUrl,
@@ -2033,8 +1975,8 @@ export const useSessionUIStore = create<SessionUIState>()((set, get) => ({
         filename: attachmentWireName(a),
       }))
 
-      const knowledgeSync = responseStyleInstruction
-        ? responseStyleInstruction.then((style) => syncSessionKnowledge(currentSessionDirectory, targetSessionId, style, capturedRuntimeKey))
+      const knowledgeSync = inputMode !== "shell"
+        ? fetchResponseStyleInstruction(currentSessionDirectory).catch(() => undefined).then((style) => syncSessionKnowledge(currentSessionDirectory, targetSessionId, style, capturedRuntimeKey))
         : undefined
 
       if (targetSessionId) {
@@ -2070,7 +2012,7 @@ export const useSessionUIStore = create<SessionUIState>()((set, get) => ({
         agentMentionName,
         variant,
         keepSessionModel: keep.model, keepSessionAgent: keep.agent,
-        shownModelFallback: options?.shownModelFallback,
+        shownModelFallback: options?.shownModelFallback, messageIds: options?.messageIds, slashRoute: options?.slashRoute,
         inputMode,
         files,
         appendSubmissions,
@@ -2080,7 +2022,10 @@ export const useSessionUIStore = create<SessionUIState>()((set, get) => ({
         ready: knowledgeSync,
         beforeSend: options?.progress?.requestLeaving,
         onMessageMinted: options?.progress?.messageMinted,
-        additionalParts: promptParts(additionalParts, inputMode === "shell" ? null : targetSessionId, currentSessionDirectory, Date.now()),
+        additionalParts: promptParts(
+          additionalParts?.map((part, index) => ({ ...part, id: part.id ?? options?.messageIds?.context(index) })),
+          inputMode === "shell" ? null : targetSessionId, currentSessionDirectory, Date.now(), options?.messageIds?.context(additionalParts?.length ?? 0),
+        ),
       }).catch((error) => {
         const selection = useSelectionStore.getState()
         if (carriedPick && selection.getSessionAgentPick(carriedPick.sessionId) === null
@@ -2236,7 +2181,7 @@ export const useSessionUIStore = create<SessionUIState>()((set, get) => ({
     let createdWorktreeProject: { id: string; path: string } | null = null
 
     if (execution.createWorktree) {
-      if (isSpaceDirectory(sourceDirectory)) {
+      if (traitsOf(sourceDirectory).isolated) {
         throw new Error("A fork of a session in an isolated space stays in the space")
       }
       const projects = useProjectsStore.getState().projects

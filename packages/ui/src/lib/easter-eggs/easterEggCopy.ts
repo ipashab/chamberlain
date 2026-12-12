@@ -22,6 +22,8 @@ const LOADERS = {
   he: () => import('./copy/he'),
   // The fork ships a Russian interface the upstream easter eggs have no copy for; the jokes stay in English rather than dropping the locale.
   ru: () => import('./copy/en').then((module) => ({ copy: module.copy })),
+  it: () => import('./copy/it'),
+  gl: () => import('./copy/gl'),
 } satisfies Record<Exclude<Locale, 'en'>, () => Promise<{ copy: EasterEggCopy }>>;
 
 const useCopyStore = create<{ byLocale: Partial<Record<Locale, EasterEggCopy>> }>(() => ({ byLocale: { en: enCopy } }));

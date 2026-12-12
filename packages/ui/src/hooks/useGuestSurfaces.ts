@@ -11,13 +11,14 @@ import { guestPackageIconSrc, resolveGuestIconName } from '@/lib/guests/icon';
 import { enabledGuestSurfaces } from '@/lib/guests/surfaces';
 import { guestPanelOpensHere, mayGuestShowOnPhone, phoneGuestPanelModes } from '@/lib/guests/phone';
 import { guestsInScope, isGuestInFolders, toGuestScopePaths, useGuestScopeStore } from '@/lib/guests/folders';
+import { useMachineGuestsInScope, useMachineGuestSurfaces } from '@/lib/guests/machine-store';
 import { loadGuestCatalog } from '@/lib/guests/load-catalog';
 import { useGuestsStore } from '@/lib/guests/store';
 import type { InstalledGuest } from '@/lib/guests/types';
 import { getRuntimeUrlResolver } from '@/lib/runtime-url';
 import { getRuntimeKey, subscribeRuntimeEndpointChanged } from '@/lib/runtime-switch';
 import type { ContextSurfaceDescriptor } from '@/lib/surfaces/registry';
-import { isPluginContextPanelMode, type PluginContextPanelMode } from '@/lib/surfaces/modes';
+import { isPluginContextPanelMode, machinePluginMode, type PluginContextPanelMode } from '@/lib/surfaces/modes';
 
 export type GuestAttachItem = {
   id: string;
@@ -59,11 +60,12 @@ const useGuestCatalog = (scope?: GuestScope) => {
 
 export const useGuestSurfaces = (): ContextSurfaceDescriptor[] => {
   const { guests, runtimeKey } = useGuestCatalog();
+  const machineSurfaces = useMachineGuestSurfaces();
 
   return React.useMemo(() => {
-    return enabledGuestSurfaces(guests, getRuntimeUrlResolver().authenticatedAsset);
+    return [...enabledGuestSurfaces(guests, getRuntimeUrlResolver().authenticatedAsset), ...machineSurfaces];
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [guests, runtimeKey]);
+  }, [guests, machineSurfaces, runtimeKey]);
 };
 
 export const useGuestPages = () => {
@@ -78,7 +80,11 @@ export const useGuestPages = () => {
 const NO_PHONE_PANELS: PluginContextPanelMode[] = [];
 
 export const usePhoneGuestPanelModes = (): PluginContextPanelMode[] => {
-  const key = phoneGuestPanelModes(useScopedGuests()).join('\n');
+  const { nodeId, guests: machineGuests } = useMachineGuestsInScope();
+  const machineModes = nodeId && isMobileSurfaceRuntime()
+    ? machineGuests.filter((guest) => mayGuestShowOnPhone(guest, 'panel')).map((guest) => machinePluginMode(nodeId, guest.id))
+    : NO_PHONE_PANELS;
+  const key = [...phoneGuestPanelModes(useScopedGuests()), ...machineModes].join('\n');
   return React.useMemo(() => (key ? key.split('\n').filter(isPluginContextPanelMode) : NO_PHONE_PANELS), [key]);
 };
 

@@ -1,5 +1,6 @@
+import { directoryKeyOn, locationOf } from "@/lib/locations/location"
 import type { Project } from "@/lib/opencode/model"
-import { opencodeClient } from "@/lib/opencode/client"
+import { isOpencodeNotFound, opencodeClient } from "@/lib/opencode/client"
 import { retry } from "./retry"
 import type { GlobalState, State } from "./types"
 import { runtimeFetch } from "../lib/runtime-fetch"
@@ -14,6 +15,7 @@ import {
   readDirectoryPermissionSnapshot,
   type DirectoryRecoverySource,
 } from "./directory-recovery-snapshots"
+import { detachedChildren, heldDetachedRequests } from "./detached-child"
 import { noteQuestionFormSnapshot } from "./recoverable-questions"
 import { readDirectoryWindowChildren } from "./session-lineage-loader"
 import { hasKnownCost } from "@/components/chat/work-status/subagentCost"
@@ -121,7 +123,8 @@ async function initializeDirectory(input: DirectoryBootstrapInput, sessions: Pro
 
   const seededProject = projectID(directory, g.projects)
   if (seededProject) commit({ project: seededProject })
-  if (Object.keys(state.config ?? {}).length === 0 && Object.keys(g.config ?? {}).length > 0) {
+  const paired = locationOf(directory).kind === "node"
+  if (!paired && Object.keys(state.config ?? {}).length === 0 && Object.keys(g.config ?? {}).length > 0) {
     if (commit({ config: g.config })) emitSyncConfigChanged(directory, g.config)
   }
   commit({ status: "partial" })
@@ -138,13 +141,14 @@ async function initializeDirectory(input: DirectoryBootstrapInput, sessions: Pro
           if (statuses === null) throw new Error("session.active failed")
           if (input.isStale?.()) throw new Error("Directory initialization superseded")
           const baselineRevision = store.getState().sessionRevision ?? 0
-          const children = await readDirectoryWindowChildren(directory, Object.keys(statuses))
+          const windowChildren = await readDirectoryWindowChildren(directory, Object.keys(statuses))
           if (input.isStale?.()) throw new Error("Directory initialization superseded")
           if (gap !== streamGapRevision()) throw new Error("Session stream changed during status read (503)")
-          if (children === null) {
+          if (windowChildren === null) {
             childCoverage = false
             return store.getState().session_status
           }
+          const children = [...windowChildren, ...detachedChildren(directory, Object.keys(statuses))]
           if (children.length > 0) {
             const current = store.getState()
             const sessions = new Map(current.session.map((session) => [session.id, session]))
@@ -167,25 +171,29 @@ async function initializeDirectory(input: DirectoryBootstrapInput, sessions: Pro
       }, "active-session")
     }),
     read(async () => {
-      const form = await readDirectoryFormSnapshot(store, () => (
-        opencodeClient.listPendingForms({ directories: [directory] })
-      ))
+      const form = await readDirectoryFormSnapshot(store, async () => [
+        ...await opencodeClient.listPendingForms({ directories: [directory] }),
+        ...heldDetachedRequests(directory, store.getState().form),
+      ])
       if (commit({ form })) noteQuestionFormSnapshot(directory, Object.values(form).flat())
     }),
     read(async () => {
-      const permission = await readDirectoryPermissionSnapshot(store, () => (
-        opencodeClient.listPendingPermissions({ directories: [directory] })
-      ))
+      const permission = await readDirectoryPermissionSnapshot(store, async () => [
+        ...await opencodeClient.listPendingPermissions({ directories: [directory] }),
+        ...heldDetachedRequests(directory, store.getState().permission),
+      ])
       commit({ permission })
     }),
     read(() => opencodeClient.getConfig(directory).then((config) => {
       if (commit({ config })) emitSyncConfigChanged(directory, config)
+    }, (error: unknown) => {
+      if (!paired || !isOpencodeNotFound(error)) throw error
     })),
     read(() =>
       opencodeClient.getLocation(directory).then((location) => {
         commit({
           project: location.project.id,
-          path: { directory: location.directory, worktree: location.project.directory, home: g.path.home },
+          path: { directory: directoryKeyOn(locationOf(directory), location.directory), worktree: directoryKeyOn(locationOf(directory), location.project.directory), home: g.path.home },
         })
       }),
     ),

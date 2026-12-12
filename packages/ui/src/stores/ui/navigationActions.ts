@@ -32,6 +32,7 @@ export const createNavigationActions: UIStoreSlice<
   | 'setIsMobile'
   | 'toggleCommandPalette'
   | 'setCommandPaletteOpen'
+  | 'setFileContentSearchOpen'
   | 'toggleHelpDialog'
   | 'setHelpDialogOpen'
   | 'setProjectActionsDialogOpen'
@@ -165,6 +166,10 @@ export const createNavigationActions: UIStoreSlice<
     set({ isCommandPaletteOpen: open });
   },
 
+  setFileContentSearchOpen: (open) => {
+    set({ isFileContentSearchOpen: open });
+  },
+
   toggleHelpDialog: () => {
     set((state) => ({ isHelpDialogOpen: !state.isHelpDialogOpen }));
   },
@@ -292,8 +297,8 @@ export const createNavigationActions: UIStoreSlice<
     });
   },
 
-  setNewWorktreeDialogOpen: (open) => {
-    set({ isNewWorktreeDialogOpen: open });
+  setNewWorktreeDialogOpen: (open, project = null) => {
+    set(open ? { isNewWorktreeDialogOpen: true, newWorktreeDialogProject: project } : { isNewWorktreeDialogOpen: false });
   },
 
   setModelSelectorOpen: (open) => {

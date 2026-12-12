@@ -7,7 +7,9 @@ describe('i18n runtime', () => {
   test('uses the first supported browser language after any unsupported choices', () => {
     const previous = Object.getOwnPropertyDescriptor(globalThis, 'window');
     const win = new Window({ url: 'http://localhost' });
-    Object.defineProperty(win.navigator, 'languages', { value: ['it-IT', 'uk-UA', 'fr-FR'], configurable: true });
+    // Upstream 2.10.0 ships Italian and Galician, so the unsupported example
+    // that proves the fallthrough is a language neither side carries.
+    Object.defineProperty(win.navigator, 'languages', { value: ['sv-SE', 'uk-UA', 'fr-FR'], configurable: true });
     Object.defineProperty(globalThis, 'window', { value: win, configurable: true });
     try {
       expect(detectInitialLocale()).toBe('uk');

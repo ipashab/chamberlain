@@ -9,7 +9,7 @@ import { Icon } from '@/components/icon/Icon';
 import { useEffectiveDirectory } from '@/hooks/useEffectiveDirectory';
 import { useDraftSpaceTarget } from '@/lib/spaces/useDraftSpaceTarget';
 import { panelContentDirectory } from '@/lib/spaces/space-creation-requests';
-import { spaceIdOfDirectory } from '@/lib/spaces/space-route';
+import { isSameUpstream } from '@/lib/locations/location';
 import { SpacePreparing } from '@/components/session/spaces/SpacePreparing';
 import { resolvePlanRequestOwner } from '@/hooks/useProjectContextOwner';
 import { isRightToLeft, useI18n } from '@/lib/i18n';
@@ -504,8 +504,8 @@ export const ContextSurfacePanes: React.FC = () => {
     // The editor reads its file under the folder the panel shows. A draft waiting for a space
     // shows only the space's files, so a tab opened on this computer's before stays empty; and a
     // tab the draft opened in the space stays empty in the project's other chats.
-    const sameSide = spaceIdOfDirectory(fileActiveTab.targetPath) === spaceIdOfDirectory(contentDirectory);
-    setSelectedFilePath(normalizeContextPanelDirectoryKey(contentDirectory), fileActiveTab.targetPath, { allowOutsideRoot: !draftSpace && sameSide });
+    const sameUpstream = isSameUpstream(fileActiveTab.targetPath, contentDirectory);
+    setSelectedFilePath(normalizeContextPanelDirectoryKey(contentDirectory), fileActiveTab.targetPath, { allowOutsideRoot: !draftSpace && sameUpstream });
   }, [contentDirectory, draftSpace, fileActiveTab, setSelectedFilePath]);
 
   // Every file tab keeps its own pane: two regions show two files, each

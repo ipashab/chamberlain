@@ -2,6 +2,7 @@ import { z } from 'zod';
 import type { StorageValue } from 'zustand/middleware';
 import { isVSCodeRuntime } from '@/lib/desktop';
 import type { MessageQueueState, QueuedMessage } from './messageQueueStore';
+import { mergeStoredQueue } from './messageQueuePanels';
 
 export type FollowUpBehavior = 'steer' | 'queue';
 
@@ -82,7 +83,7 @@ export const seedFlushedQueues = (queues: Record<string, QueuedMessage[]>): void
 export const clearedQueueKeys = new Set<string>();
 
 const readStoredQueues = (stored: string | null): Record<string, QueuedMessage[]> | null => {
-    if (stored === null) return {};
+    if (stored === null) return null;
     let json: unknown;
     try {
         json = JSON.parse(stored);
@@ -116,9 +117,7 @@ const mergeQueuesWithStored = (
     }
     for (const key of new Set([...Object.keys(previous), ...Object.keys(ours)])) {
         if (ours[key] === previous[key]) continue;
-        const queue = ours[key];
-        if (queue) queuedMessages[key] = queue;
-        else delete queuedMessages[key];
+        mergeStoredQueue(queuedMessages, key, previous[key], ours[key]);
     }
     return { ...pending, state: { ...pending.state, queuedMessages } };
 };

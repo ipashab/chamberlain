@@ -96,4 +96,16 @@ export const debuggerToolI18n = {
     'settings.openchamber.tools.field.agentDebuggerToolSummary': 'הרצה תחת הדיבאגר עם נקודות עצירה, קריאת מסגרות עצורות, צעד-אחר-צעד והערכת ביטויים.',
     'settings.openchamber.tools.field.agentDebuggerToolInfo': 'סוכנים יכולים להריץ debugpy עם נקודות עצירה, לדלג צעד-אחר-צעד ולהעריך ביטויים במסגרת שנעצרה, כדי לראות ערכים אמיתיים במקום לנחש. הרצה אחת, משותפת עם חלונית הדיבוג.',
   },
+  it: {
+    'settings.openchamber.tools.field.agentDebuggerTool': 'Strumento OpenChamber Debugger',
+    'settings.openchamber.tools.field.agentDebuggerToolAria': 'Attiva lo strumento OpenChamber Debugger',
+    'settings.openchamber.tools.field.agentDebuggerToolSummary': 'Esegui i test sotto il debugger, leggi i frame fermi, esegui un passo e valuta espressioni.',
+    'settings.openchamber.tools.field.agentDebuggerToolInfo': 'Gli agenti possono avviare un run debugpy con breakpoint, eseguirlo passo per passo e valutare espressioni sul frame fermo, per vedere i valori reali invece di tirare a indovinare. Un run, condiviso con il pannello di debug.',
+  },
+  gl: {
+    'settings.openchamber.tools.field.agentDebuggerTool': 'Ferramenta OpenChamber Debugger',
+    'settings.openchamber.tools.field.agentDebuggerToolAria': 'Activar a ferramenta OpenChamber Debugger',
+    'settings.openchamber.tools.field.agentDebuggerToolSummary': 'Executa as probas co depurador, le os marcos detidos, avanza paso a paso e avalía expresións.',
+    'settings.openchamber.tools.field.agentDebuggerToolInfo': 'Os axentes poden iniciar unha execución debugpy con puntos de interrupción, percorrela paso a paso e avaliar expresións no marco detido, para ver valores reais no canto de adiviñar. Unha execución, compartida co panel de depuración.',
+  },
 } as const;

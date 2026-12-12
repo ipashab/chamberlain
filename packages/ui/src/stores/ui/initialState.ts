@@ -57,6 +57,7 @@ export const createInitialUIState = (): Pick<UIStore,
   | 'pendingIssueRef'
   | 'isMobile'
   | 'isCommandPaletteOpen'
+  | 'isFileContentSearchOpen'
   | 'isHelpDialogOpen'
   | 'isProjectActionsDialogOpen'
   | 'isAboutDialogOpen'
@@ -78,6 +79,7 @@ export const createInitialUIState = (): Pick<UIStore,
   | 'spacesPageProjectId'
   | 'isSettingsDialogOpen'
   | 'isNewWorktreeDialogOpen'
+  | 'newWorktreeDialogProject'
   | 'isModelSelectorOpen'
   | 'sidebarSection'
   | 'settingsPage'
@@ -95,6 +97,7 @@ export const createInitialUIState = (): Pick<UIStore,
   | 'sessionRecapEnabled'
   | 'sessionSuggestionEnabled'
   | 'sessionWorkEnabled'
+  | 'sessionDoneHintEnabled'
   | 'sessionWorkAutoDoneDays'
   | 'sessionReviewOfferEnabled'
   | 'sessionAdvisorEnabled'
@@ -112,6 +115,7 @@ export const createInitialUIState = (): Pick<UIStore,
   | 'fileEditorWrapLines'
   | 'confirmFileTreeMove'
   | 'layoutAnimations'
+  | 'sidebarEdgePeekEnabled'
   | 'openLinksInBrowserPanel'
   | 'liveBrowserTabLimit'
   | 'agentBrowserSharesLogins'
@@ -212,6 +216,7 @@ export const createInitialUIState = (): Pick<UIStore,
   | 'agentWorkflowToolEnabled'
   | 'agentWorkflowAutoApprove'
   | 'agentWorkflowAutoApproveLeads'
+  | 'leadsAutoCompact'
   | 'isolatedSpacesEnabled'
   | 'permissionDefaultMode'
   | 'agentMemoryFeatureAvailable'
@@ -249,6 +254,7 @@ export const createInitialUIState = (): Pick<UIStore,
   | 'showSplitAssistantMessageActions'
   | 'allowPromptingSubagentSessions'
   | 'savePastedImagesAsFiles'
+  | 'snippetPickerEnabled'
   | 'keepModelOnAgentSwitch'
   | 'draftStartersVisible'
   | 'isExpandedInput'
@@ -304,6 +310,7 @@ export const createInitialUIState = (): Pick<UIStore,
   pendingIssueRef: null,
   isMobile: false,
   isCommandPaletteOpen: false,
+  isFileContentSearchOpen: false,
   isHelpDialogOpen: false,
   isProjectActionsDialogOpen: false,
   isAboutDialogOpen: false,
@@ -325,6 +332,7 @@ export const createInitialUIState = (): Pick<UIStore,
   spacesPageProjectId: null,
   isSettingsDialogOpen: false,
   isNewWorktreeDialogOpen: false,
+  newWorktreeDialogProject: null,
   isModelSelectorOpen: false,
   sidebarSection: 'sessions',
   settingsPage: 'home',
@@ -342,6 +350,7 @@ export const createInitialUIState = (): Pick<UIStore,
   sessionRecapEnabled: true,
   sessionSuggestionEnabled: true,
   sessionWorkEnabled: true,
+  sessionDoneHintEnabled: true,
   sessionWorkAutoDoneDays: 0,
   sessionReviewOfferEnabled: false,
   sessionAdvisorEnabled: false,
@@ -359,6 +368,7 @@ export const createInitialUIState = (): Pick<UIStore,
   fileEditorWrapLines: true,
   confirmFileTreeMove: true,
   layoutAnimations: true,
+  sidebarEdgePeekEnabled: true,
   openLinksInBrowserPanel: false,
   liveBrowserTabLimit: LIVE_BROWSER_TABS_DEFAULT,
   agentBrowserSharesLogins: false,
@@ -466,6 +476,7 @@ export const createInitialUIState = (): Pick<UIStore,
   agentWorkflowToolEnabled: false,
   agentWorkflowAutoApprove: false,
   agentWorkflowAutoApproveLeads: false,
+  leadsAutoCompact: true,
   isolatedSpacesEnabled: false,
   permissionDefaultMode: 'ask',
   agentMemoryFeatureAvailable: false,
@@ -503,6 +514,7 @@ export const createInitialUIState = (): Pick<UIStore,
   showSplitAssistantMessageActions: false,
   allowPromptingSubagentSessions: false,
   savePastedImagesAsFiles: false,
+  snippetPickerEnabled: true,
   keepModelOnAgentSwitch: false,
   draftStartersVisible: true,
   isExpandedInput: false,

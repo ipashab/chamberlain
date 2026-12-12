@@ -85,7 +85,6 @@ export const OpenChamberToolsSettings: React.FC = () => {
   const agentBrowserSharesLogins = useUIStore((state) => state.agentBrowserSharesLogins);
   const setAgentBrowserSharesLogins = useUIStore((state) => state.setAgentBrowserSharesLogins);
   const guests = useGuestsStore((state) => state.guests);
-  const toolsRequireRestart = useGuestsStore((state) => state.opencodePlugins?.delivery === 'restart');
   const agentMemoryToolEnabled = useUIStore((state) => state.agentMemoryToolEnabled);
   const agentMemoryAvailable = useUIStore((state) => state.agentMemoryFeatureAvailable);
   const setAgentMemoryToolEnabled = useUIStore((state) => state.setAgentMemoryToolEnabled);
@@ -120,6 +119,7 @@ export const OpenChamberToolsSettings: React.FC = () => {
   const setAgentWorkflowToolEnabled = useUIStore((state) => state.setAgentWorkflowToolEnabled);
   const agentWorkflowAutoApprove = useUIStore((state) => state.agentWorkflowAutoApprove);
   const agentWorkflowAutoApproveLeads = useUIStore((state) => state.agentWorkflowAutoApproveLeads);
+  const leadsAutoCompact = useUIStore((state) => state.leadsAutoCompact);
   const workflowAutoApproveMode: WorkflowAutoApproveMode = agentWorkflowAutoApprove ? 'all' : agentWorkflowAutoApproveLeads ? 'leads' : 'ask';
   const workflowPolicy = useEnterprisePolicyStore((state) => state.workflows);
   const managedBy = useManagedByText();
@@ -212,6 +212,11 @@ export const OpenChamberToolsSettings: React.FC = () => {
     void updateDesktopSettings(next);
   }, []);
 
+  const handleLeadsAutoCompactChange = React.useCallback((enabled: boolean) => {
+    useUIStore.setState({ leadsAutoCompact: enabled });
+    void updateDesktopSettings({ leadsAutoCompact: enabled });
+  }, []);
+
   React.useEffect(() => {
     void loadGuestCatalog();
   }, []);
@@ -255,16 +260,7 @@ export const OpenChamberToolsSettings: React.FC = () => {
   const dreamingModel = parseModelIdentifier(agentMemoryDreamingModel) ?? { providerId: '', modelId: '' };
 
   return (
-    <SettingsSection
-      title={t('settings.openchamber.tools.title')}
-      description={toolsRequireRestart ? (
-        <p className="flex items-start gap-1.5 typography-meta text-foreground">
-          <Icon name="information" className="mt-[0.2em] h-3.5 w-3.5 shrink-0 text-[var(--status-info)]" />
-          <span>{t('settings.openchamber.tools.restartHint')}</span>
-        </p>
-      ) : undefined}
-      contentClassName="space-y-6"
-    >
+    <SettingsSection title={t('settings.openchamber.tools.title')} contentClassName="space-y-6">
       <SettingsControlGroup title={t('settings.openchamber.tools.group.work')} contentClassName={TOOL_LIST_CLASS}>
         <ToolRow
           icon="node-tree"
@@ -309,6 +305,15 @@ export const OpenChamberToolsSettings: React.FC = () => {
             ) : null}
           </ToolRow>
         ) : null}
+        <ToolRow
+          icon="lead"
+          settingsItem="sessions.lead-auto-compact"
+          checked={leadsAutoCompact}
+          onChange={handleLeadsAutoCompactChange}
+          title={t('settings.openchamber.tools.field.leadCompaction')}
+          summary={t('settings.openchamber.tools.field.leadCompactionSummary')}
+          ariaLabel={t('settings.openchamber.tools.field.leadCompactionAria')}
+        />
         <ToolRow
           icon="calendar-schedule"
           settingsItem="sessions.agent-schedule-tool"

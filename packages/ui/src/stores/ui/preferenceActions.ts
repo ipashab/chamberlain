@@ -12,6 +12,7 @@ export const createPreferenceActions: UIStoreSlice<
   | 'setSessionRecapEnabled'
   | 'setSessionSuggestionEnabled'
   | 'setSessionWorkEnabled'
+  | 'setSessionDoneHintEnabled'
   | 'setSessionWorkAutoDoneDays'
   | 'setSessionReviewOfferEnabled'
   | 'setSessionAdvisorEnabled'
@@ -31,6 +32,7 @@ export const createPreferenceActions: UIStoreSlice<
   | 'setFileEditorWrapLines'
   | 'setConfirmFileTreeMove'
   | 'setLayoutAnimations'
+  | 'setSidebarEdgePeekEnabled'
   | 'setOpenLinksInBrowserPanel'
   | 'setLiveBrowserTabLimit'
   | 'setAgentBrowserSharesLogins'
@@ -93,6 +95,7 @@ export const createPreferenceActions: UIStoreSlice<
   | 'setShowSplitAssistantMessageActions'
   | 'setAllowPromptingSubagentSessions'
   | 'setSavePastedImagesAsFiles'
+  | 'setSnippetPickerEnabled'
   | 'setKeepModelOnAgentSwitch'
   | 'setReportUsage'
   | 'setShortcutOverride'
@@ -130,6 +133,10 @@ export const createPreferenceActions: UIStoreSlice<
 
   setSessionWorkEnabled: (value) => {
     set({ sessionWorkEnabled: value });
+  },
+
+  setSessionDoneHintEnabled: (value) => {
+    set({ sessionDoneHintEnabled: value });
   },
 
   setSessionWorkAutoDoneDays: (days) => {
@@ -208,6 +215,10 @@ export const createPreferenceActions: UIStoreSlice<
 
   setLayoutAnimations: (value) => {
     set({ layoutAnimations: value });
+  },
+
+  setSidebarEdgePeekEnabled: (value) => {
+    set({ sidebarEdgePeekEnabled: value });
   },
 
   setOpenLinksInBrowserPanel: (value) => {
@@ -466,6 +477,10 @@ export const createPreferenceActions: UIStoreSlice<
 
   setSavePastedImagesAsFiles: (value) => {
     set({ savePastedImagesAsFiles: value });
+  },
+
+  setSnippetPickerEnabled: (value) => {
+    set({ snippetPickerEnabled: value });
   },
 
   setKeepModelOnAgentSwitch: (value) => {

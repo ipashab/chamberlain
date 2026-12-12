@@ -38,7 +38,7 @@ export type LimitFailoverAnnouncement = {
 };
 
 export type LimitFailoverDecision =
-  | { action: 'none' }
+  | { action: 'none'; exhausted?: true }
   | { action: 'retry' }
   | { action: 'use-credential'; credentialID: string; resetAt: number; ticket: string }
   | { action: 'switch-model'; model: FailoverModel; ticket: string };
@@ -227,7 +227,16 @@ export const createLimitFailoverSetupCode = ({ callbackExpr }: { callbackExpr: s
           event.decision = { retry: true, delay: 0 }
           return
         }
-        if (answer.action !== "use-credential" && answer.action !== "switch-model") return
+        if (answer.action !== "use-credential" && answer.action !== "switch-model") {
+          // The borrowed account ran out too and nothing is left to move to. Requests go back to the account the user
+          // made active, and this one goes out on it once more, so the turn ends with that account's own error.
+          // A short throttle is not running out: the borrow stays, and OpenCode retries it on the same account.
+          if (borrowed && answer.exhausted) {
+            borrowedAccounts.delete(providerID)
+            if (!event.decision?.retry) event.decision = { retry: true, delay: 0 }
+          }
+          return
+        }
         // The server announces a move only once it happened, and holds account
         // writes until it hears the outcome, so it hears it either way.
         // A Console account is borrowed; any other is made active, under the server's hold on account writes.
@@ -499,7 +508,7 @@ export const createLimitFailoverRuntime = ({
       });
       return { action: 'switch-model', model: next, ticket };
     }
-    return { action: 'none' };
+    return { action: 'none', exhausted: true };
   };
 
   /**

@@ -7,7 +7,7 @@ import { isOpencodeNotFound, opencodeClient } from "@/lib/opencode/client"
 import { sessionParentID } from "@/lib/opencode/projection"
 import { runSessionListNetworkTask } from "@/lib/background-network"
 import { isWindowedChildSession } from "@/lib/windowedChildSession"
-import { isSpaceDirectory } from "@/lib/spaces/space-route"
+import { traitsOf } from "@/lib/locations/traits"
 import { captureRuntimeInstance, getRuntimeKey, subscribeRuntimeEndpointChanged } from "@/lib/runtime-switch"
 import { listGlobalSessionPages } from "@/stores/globalSessions"
 import { resolveGlobalSessionDirectory, useGlobalSessionsStore } from "@/stores/useGlobalSessionsStore"
@@ -17,6 +17,7 @@ import { useSessionUIStore } from "./session-ui-store"
 import { setSessionParentResolver, useGlobalSessionStatusStore } from "./global-session-status"
 import { useGlobalBlockingRequestsStore } from "./global-blocking-requests"
 import { subscribeStreamGap } from "./stream-gap"
+import { sessionReadDirectory } from "./session-read-directory"
 import { reconcileExternallyDeletedSession } from "./session-actions"
 import { setSessionLineageLoaders } from "./session-lineage-loader"
 import { ChildLinkMap } from "./session-child-links"
@@ -168,6 +169,7 @@ function loadSessionChildLinks(): Promise<boolean> {
       notifyChildLinksChanged()
       forgetUnlinkedChildren(target)
       void reconcileGoneEvicted(target)
+      void reconcileHeldParents(target)
       if (lastSidebarRequest) requestSidebarChildren(lastSidebarRequest)
       loadDemand()
       return true
@@ -435,7 +437,8 @@ const reconcileHeldParents = async (target: WindowState): Promise<boolean> => {
   }
   if (!reader.isCurrent()) return false
   const fresh = records.filter((record) => (target.touched.get(record.id) ?? 0) <= reader.startedAt)
-  if (fresh.length > 0) useGlobalSessionsStore.getState().upsertSessions(fresh)
+  const newer = fresh.filter((record) => (record.time?.updated ?? 0) >= (heldSession(record.id)?.time?.updated ?? 0))
+  if (newer.length > 0) useGlobalSessionsStore.getState().upsertSessions(newer)
   return fresh.length === records.length
 }
 
@@ -466,12 +469,16 @@ export type SidebarChildrenRequest = {
 let lastSidebarRequest: SidebarChildrenRequest | null = null
 let sidebarRequestScheduled = false
 
+const shownHeldChild = (parentId: string, archived: boolean, listed: (session: Session) => boolean): string | undefined => getIndexedChildIds(parentId).find((id) => {
+  const session = heldSession(id)
+  return session !== undefined && Boolean(session.time?.archived) === archived && listed(session)
+})
+
 const probeFirstChild = async (target: WindowState, parentId: string, archived: boolean, listed: (session: Session) => boolean, filterKey: string) => {
-  if (target.probing.has(parentId)) return
+  if (target.probing.has(parentId) || shownHeldChild(parentId, archived, listed)) return
   const superseded = () => target.probeFilter !== filterKey
   const shown = (session: Session) => Boolean(session.time?.archived) === archived && listed(session)
   const candidates = getIndexedChildIds(parentId).filter((id) => Boolean(target.links.get(id)?.archived) === archived)
-  if (candidates.some((id) => { const session = heldSession(id); return session !== undefined && shown(session) })) return
   target.probing.add(parentId)
   try {
     for (const id of candidates) {
@@ -547,13 +554,7 @@ const neededChildIds = (): Set<string> => {
   const request = lastSidebarRequest
   const needed = new Set<string>([...(request?.expanded ?? []), ...(request?.collapsed ?? []).map(({ id }) => id)])
   for (const parentId of request?.expanded ?? []) for (const id of getIndexedChildIds(parentId)) needed.add(id)
-  for (const { id: parentId, archived } of request?.collapsed ?? []) {
-    const shown = getIndexedChildIds(parentId).find((id) => {
-      const session = heldSession(id)
-      return session !== undefined && Boolean(session.time?.archived) === archived && (request?.listed(session) ?? true)
-    })
-    if (shown) needed.add(shown)
-  }
+  for (const { id: parentId, archived } of request?.collapsed ?? []) needed.add(shownHeldChild(parentId, archived, request?.listed ?? (() => true)) ?? parentId)
   const currentSessionId = useSessionUIStore.getState().currentSessionId
   if (currentSessionId) for (const id of [currentSessionId, ...ancestorsOf(currentSessionId), ...subtreeOf(currentSessionId)]) needed.add(id)
   for (const id of liveSessionIds()) for (const candidate of [id, ...ancestorsOf(id)]) needed.add(candidate)
@@ -685,7 +686,7 @@ async function readDirectoryWindowChildren(
   directory: string,
   activeIds: readonly string[],
 ): Promise<Session[] | null> {
-  if (!areChildSessionsWindowed() || isSpaceDirectory(directory)) return []
+  if (!areChildSessionsWindowed() || !traitsOf(directory).windowedChildren) return []
   const isCurrent = captureRuntimeInstance()
   const scope = normalizePath(directory)
   const selected = useSessionUIStore.getState()
@@ -702,7 +703,7 @@ async function readDirectoryWindowChildren(
   const gap = target.gap
   const activeChildren = activeIds.filter((id) => {
     const link = target.links.get(id)
-    return link && !link.archived && (!link.directory || normalizePath(link.directory) === scope)
+    return link && !link.archived && (!link.directory || normalizePath(sessionReadDirectory(ancestorsOf(id).find(heldSession) ?? link.parentID, link.directory)) === scope)
   })
   const [activeReady] = await Promise.all([
     holdWithAncestors(openId ? [...activeChildren, openId] : activeChildren),
@@ -728,9 +729,8 @@ async function readDirectoryWindowChildren(
   const result: Session[] = []
   for (const id of ids) {
     const session = heldSession(id)
-    if (session && !session.time?.archived && normalizePath(resolveGlobalSessionDirectory(session)) === scope) {
-      result.push(session)
-    }
+    if (!session || session.time?.archived) continue
+    if (normalizePath(sessionReadDirectory(id, resolveGlobalSessionDirectory(session))) === scope) result.push(session)
   }
   return result
 }

@@ -2737,6 +2737,8 @@ export const dict = {
   'chat.chatInput.actions.queueMessageAria': 'Поставить сообщение в очередь',
   'chat.chatInput.actions.stopGeneratingAria': 'Остановить генерацию',
   'chat.chatInput.placeholder.shell': 'Введите команду shell…',
+  'chat.chatInput.agentStatus.nextMessage': 'Следующее сообщение уйдёт агенту {agent}',
+  'chat.chatInput.agentStatus.selected': 'Выбран агент: {agent}',
   'chat.chatInput.placeholder.chat': 'Планируйте, собирайте или спрашивайте. @ — упоминание, $ — навыки, / — команды',
   'chat.chatInput.placeholder.chatCompact': 'Планируйте, собирайте или спрашивайте',
   'chat.chatInput.placeholder.selectSession': 'Выберите или создайте сессию, чтобы начать общение',
@@ -4182,3 +4184,4 @@ export const dict = {
 ...mcpConsoleI18n.ru,
   ...workspaceModesI18n.ru,
 } satisfies Record<I18nKey, string>;
+

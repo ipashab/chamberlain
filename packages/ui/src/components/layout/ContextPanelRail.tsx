@@ -2,6 +2,8 @@ import React from 'react';
 import { useStableCallback } from '@/hooks/useStableCallback';
 import { ScrollShadow, ScrollShadowBands } from '@/components/ui/ScrollShadow';
 import { useSharedPagesSurfaceShown } from '@/components/chat/sharePages/sharedPagesShown';
+import { countWaitingReceivedPages, useReceivedPagesStore } from '@/components/chat/sharePages/received/receivedPagesStore';
+import { WaitingReceivedPagesBadge } from '@/components/chat/sharePages/received/WaitingReceivedPagesBadge';
 import { TooltipLabelWithShortcut } from '@/components/ui/action-toolbar';
 import {
   DndContext,
@@ -35,7 +37,6 @@ const restrictToVerticalRail: Modifier = ({ transform, draggingNodeRect, contain
   }
   return { ...transform, x: 0, y };
 };
-
 const restrictToHorizontalRail: Modifier = ({ transform, draggingNodeRect, containerNodeRect }) => {
   let x = transform.x;
   if (draggingNodeRect && containerNodeRect) {
@@ -49,7 +50,7 @@ import type { IconName } from '@/components/icon/icons';
 import { GuestIcon } from '@/components/layout/GuestRailIcon';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useEffectiveDirectory } from '@/hooks/useEffectiveDirectory';
-import { useDraftSpaceTarget } from '@/lib/spaces/useDraftSpaceTarget';
+import { useDraftRemoteTarget } from '@/lib/locations/useDraftRemoteTarget';
 import { panelContentDirectory } from '@/lib/spaces/space-creation-requests';
 import { useDeviceInfo } from '@/lib/device';
 import { isVSCodeRuntime } from '@/lib/desktop';
@@ -75,7 +76,7 @@ import { runBackgroundNetworkTask } from '@/lib/background-network';
 import { normalizePath } from '@/lib/pathNormalization';
 import { countChangedFiles } from '@/lib/projectRepositories';
 import { sessionEvents } from '@/lib/sessionEvents';
-import { getSourceControlAuthKey, useSourceControlAuthStore } from '@/stores/useSourceControlAuthStore';
+import { getSourceControlAuthKey, hasConnectedSourceControlAccount, useSourceControlAuthStore } from '@/stores/useSourceControlAuthStore';
 import { useSourceControlProvider, useSourceControlProviders } from '@/lib/source-control/providers/registry';
 import type { SourceControlProviderDescriptor } from '@/lib/source-control/providers/descriptor';
 import { PROVIDER_FALLBACK_ICON, providerIconSrc, providerSpriteName } from '@/components/sourceControl/providerIconSprite';
@@ -97,7 +98,6 @@ import { useWorkflowsSurfaceShown } from '@/lib/workflows/panel';
 
 const RAIL_TOOLTIP_DELAY_MS = 150;
 const RAIL_SCROLL_FADE_PX = 24;
-const RAIL_DRAG_OUT_PX = 16;
 const RAIL_NUMBER_HOLD_DELAY_MS = 500;
 const EMPTY_TABS: never[] = [];
 
@@ -169,7 +169,7 @@ const ContextPanelRailItem = React.memo<RailItemProps>(({
             <GuestIcon
               icon={surface.icon}
               iconSrc={surface.iconSrc}
-              className="h-[17px] w-[17px]"
+              className="size-[1.0625rem]"
             />
             {showOrderNumber && orderNumber != null && orderNumber <= 10 ? (
               <span
@@ -183,6 +183,8 @@ const ContextPanelRailItem = React.memo<RailItemProps>(({
                 aria-hidden="true"
                 className="absolute inset-e-1 top-1 h-1.5 w-1.5 rounded-full bg-[var(--status-error)]"
               />
+            ) : hasBadge && surface.id === 'pages' ? (
+              <WaitingReceivedPagesBadge count={badgeCount} className="inset-e-0 top-0" />
             ) : hasBadge ? (
               <span
                 aria-hidden="true"
@@ -240,15 +242,14 @@ export const ContextPanelRail: React.FC = () => {
   const providers = useSourceControlProviders();
   const defaultInstanceAuthChecked = useSourceControlAuthStore((state) => providers.some((descriptor) => (
     descriptor.instances.defaultInstance !== null
-    && state.entries[getSourceControlAuthKey({ provider: descriptor.id, instance: descriptor.instances.defaultInstance })]?.hasChecked === true
+    && state.entries[getSourceControlAuthKey({ provider: descriptor.id, instance: descriptor.instances.defaultInstance, directory: directoryKey || undefined })]?.hasChecked === true
   )));
-  const sourceControlConnected = useSourceControlAuthStore((state) => Object.values(state.entries)
-    .some((entry) => entry.status?.status === 'connected'));
+  const sourceControlConnected = useSourceControlAuthStore((state) => hasConnectedSourceControlAccount(state.entries, directoryKey || undefined));
   const repositoryProvider = useRepositoryHostProvider(directoryKey || null);
   const trackerDescriptor = useSourceControlProvider(repositoryProvider === 'none' ? null : repositoryProvider ?? providers[0]?.id);
   const changeRequestTerm = repositoryProvider === 'none' ? 'pullRequest' : trackerDescriptor.terminology.changeRequest;
   const { screenWidth } = useDeviceInfo();
-  const gitRoot = panelContentDirectory(useDraftSpaceTarget(), effectiveDirectory ?? null);
+  const gitRoot = panelContentDirectory(useDraftRemoteTarget(), effectiveDirectory ?? null);
 
   const surfaceSwitchPrefix = React.useMemo(
     () => getEffectiveShortcutPrefix('switch_context_surface', shortcutOverrides),
@@ -332,6 +333,7 @@ export const ContextPanelRail: React.FC = () => {
   const tabs = panelState?.tabs ?? EMPTY_TABS;
   const workflowsShown = useWorkflowsSurfaceShown(effectiveDirectory || null);
   const receivedPagesShown = useSharedPagesSurfaceShown();
+  const waitingPagesCount = useReceivedPagesStore(countWaitingReceivedPages);
   const subagentsShown = useSubagentsSurfaceShown();
   const shownModes = React.useMemo(
     () => shownContextModes(panelState, contextSurfaceZones),
@@ -477,8 +479,11 @@ export const ContextPanelRail: React.FC = () => {
             const guestBadgeCount = isPluginContextPanelMode(surface.mode) && !shownModes.has(surface.mode)
               ? guestBadges[pluginIdFromMode(surface.mode)] ?? 0
               : 0;
-            const badgeCount = gitChangedCount > 0 ? gitChangedCount : guestBadgeCount > 0 ? guestBadgeCount : null;
-            const isGuestBadge = badgeCount !== null && gitChangedCount === 0;
+            const pagesBadgeCount = surface.id === 'pages' ? waitingPagesCount : 0;
+            const badgeCount = (gitChangedCount || guestBadgeCount || pagesBadgeCount) || null;
+            const pagesBadgeDescription = pagesBadgeCount > 0
+              ? t('chat.sharedPage.list.waitingCount', { count: pagesBadgeCount })
+              : null;
             const listening = isPluginContextPanelMode(surface.mode) && (guestListening[pluginIdFromMode(surface.mode)] ?? 0) > 0;
             return (
               <ContextPanelRailItem
@@ -492,9 +497,11 @@ export const ContextPanelRail: React.FC = () => {
                 listening={listening}
                 badgeAriaLabel={listening
                   ? t('contextRail.surface.plugin.listeningAria', { label })
+                  : pagesBadgeDescription
+                  ? `${label} · ${pagesBadgeDescription}`
                   : badgeCount !== null
                   ? t(
-                      isGuestBadge
+                      guestBadgeCount > 0
                         ? (badgeCount === 1 ? 'contextRail.surface.plugin.badgeAriaSingle' : 'contextRail.surface.plugin.badgeAriaPlural')
                         : (badgeCount === 1 ? 'contextRail.surface.git.changesCountAriaSingle' : 'contextRail.surface.git.changesCountAriaPlural'),
                       { label, count: badgeCount },
@@ -502,9 +509,11 @@ export const ContextPanelRail: React.FC = () => {
                   : null}
                 badgeDescription={listening
                   ? t('contextRail.surface.plugin.listeningTooltip')
+                  : pagesBadgeDescription
+                  ? pagesBadgeDescription
                   : badgeCount !== null
                   ? t(
-                      isGuestBadge
+                      guestBadgeCount > 0
                         ? (badgeCount === 1 ? 'contextRail.surface.plugin.badgeTooltipSingle' : 'contextRail.surface.plugin.badgeTooltipPlural')
                         : (badgeCount === 1 ? 'contextRail.surface.git.changesCountTooltipSingle' : 'contextRail.surface.git.changesCountTooltipPlural'),
                       { count: badgeCount },
@@ -534,7 +543,7 @@ export const ContextPanelRail: React.FC = () => {
               onClick={inContextWindow ? returnPanelToOwner : detachPanel.detach}
               className="oc-quiet-icon flex h-7 w-7 items-center justify-center rounded-md transition-colors hover:text-foreground"
             >
-              <Icon name={inContextWindow ? 'picture-in-picture-2' : 'external-link'} className="h-[17px] w-[17px]" />
+              <Icon name={inContextWindow ? 'picture-in-picture-2' : 'external-link'} className="size-[1.0625rem]" />
             </button>
           </TooltipTrigger>
           <TooltipContent side={tooltipSide} sideOffset={8}>
@@ -550,7 +559,7 @@ export const ContextPanelRail: React.FC = () => {
             onClick={() => setIsSurfacesDialogOpen(true)}
             className="oc-quiet-icon flex h-7 w-7 items-center justify-center rounded-md transition-colors hover:text-foreground"
           >
-            <Icon name="list-settings" className="h-[17px] w-[17px]" />
+            <Icon name="list-settings" className="size-[1.0625rem]" />
           </button>
         </TooltipTrigger>
         <TooltipContent side={tooltipSide} sideOffset={8}>

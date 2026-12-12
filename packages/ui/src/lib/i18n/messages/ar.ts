@@ -3,6 +3,7 @@ import { debugPanelI18n } from './debug-panel.i18n';
 import { mcpConsoleI18n } from './mcp-console.i18n';
 import { workspaceModesI18n } from './workspace-modes.i18n';
 import { linearIssuePickerI18n } from './linear-issue-picker.i18n';
+import { machineWorkI18n } from './machine-work.i18n';
 import { referencePickerI18n } from './reference-picker.i18n';
 import { repositoryDiscussionsI18n } from './repository-discussions.i18n';
 import { sessionMenuHintsI18n } from './session-menu-hints.i18n';
@@ -13,22 +14,26 @@ import { pluginPanelI18n } from './plugin-panel.i18n';
 import { surfacePanelI18n } from './surface-panel.i18n';
 import { fileArtifactsI18n } from './file-artifacts.i18n';
 import { fileContentSearchI18n } from './file-content-search.i18n';
+import { fileDownloadsI18n } from './file-downloads.i18n';
 import { fileEditorAidsI18n } from './file-editor-aids.i18n';
 import { htmlRenderI18n } from './html-render.i18n';
 import { debuggerToolI18n } from './debugger-tool.i18n';
 import { advisorI18n } from './advisor.i18n';
 import { checkpointsI18n } from './checkpoints.i18n';
 import { backlogI18n } from './backlog.i18n';
+import { mcpAppsI18n } from './mcp-apps.i18n';
 import { browserAuthI18n } from './browser-auth.i18n';
+import { accountLoginI18n } from './account-login.i18n';
 import { documentToolbarI18n } from './document-toolbar.i18n';
 import { uiBlocksI18n } from './ui-blocks.i18n';
-import { updateDialogCanaryI18n } from './update-dialog-canary.i18n'; import { updateIdleI18n } from './update-idle.i18n';
+import { updateDialogCanaryI18n } from './update-dialog-canary.i18n'; import { updateIdleI18n } from './update-idle.i18n'; import { connectLinkHeadersI18n } from './connect-link-headers.i18n'; import { machineUpdateI18n } from './machine-update.i18n';
 import { aboutReleaseNotesI18n } from './about-release-notes.i18n';
 import { themePackageI18n } from './theme-package.i18n';
 import { connectionUnavailableI18n } from './connection-unavailable.i18n';
 import { partLoadFailedI18n } from './part-load-failed.i18n';
 import { updateCheckErrorsI18n } from './update-check-errors.i18n';
 import { secretRequestI18n } from './secret-request.i18n';
+import { folderGoneI18n } from './folder-gone.i18n';
 import { questionsInChatI18n } from './questions-in-chat.i18n';
 import { sessionNoticesI18n } from './session-notices.i18n';
 import { settingsHintsI18n } from './settings-hints.i18n';
@@ -37,13 +42,17 @@ import { webSearchI18n } from './websearch.i18n';
 import { sessionWarmingI18n } from './session-warming.i18n';
 import { sessionCostI18n } from './session-cost.i18n';
 import { connectionHeartbeatI18n } from './connection-heartbeat.i18n';
+import { machineUsageI18n } from './machine-usage.i18n';
 import { openCodeProxyI18n } from './opencode-proxy.i18n';
+import { workStatusAccountsI18n } from './work-status-accounts.i18n';
 import { compactionSettingsI18n } from './compaction-settings.i18n';
+import { usageAccountSourceI18n } from './usage-account-source.i18n';
 import { heapSnapshotI18n } from './heap-snapshot.i18n';
 import { consoleBudgetsI18n } from './console-budgets.i18n';
 import { imageToolI18n } from './image-tool.i18n';
 import { sharePagesI18n } from './share-pages.i18n';
 import { receivedPagesI18n } from './received-pages.i18n';
+import { accountPagesI18n } from './account-pages.i18n';
 import { memoryDreamingI18n } from './memory-dreaming.i18n';
 import { usageToolI18n } from './usage-tool.i18n';
 import { externalOpenCodePluginI18n } from './external-opencode-plugin.i18n';
@@ -56,10 +65,15 @@ import { androidWidgetsI18n } from './android-widgets.i18n';
 import { selectionApprovalI18n } from './selection-approval.i18n';
 import { snippetsI18n } from './snippets.i18n';
 import { sidebarWorkI18n } from './sidebar-work.i18n';
+import { machinesInWindowI18n } from './machines-in-window.i18n';
+import { machineDelegationI18n } from './machine-delegation.i18n';
+import { machineSatellitesI18n } from './machine-satellites.i18n';
+import { machinesUnifiedI18n } from './machines-unified.i18n';
 import { sidebarSectionsI18n } from './sidebar-sections.i18n';
 import { worktreeArchiveI18n } from './worktree-archive.i18n';
 import { operatorChildrenI18n } from './operator-children.i18n';
 import { leadI18n } from './lead.i18n';
+import { syncedItemsI18n } from './synced-items.i18n';
 import { omniSearchI18n } from './omni-search.i18n';
 import { overviewI18n } from './overview.i18n';
 import { isolatedSpacesI18n } from './isolated-spaces.i18n';
@@ -106,6 +120,12 @@ import type { I18nDictionary } from '../store';
 // The full mirror of en is one `Record` over its keys: with the literal
 // inferred, the declaration emit hits the compiler's serialization limit.
 export const dict: I18nDictionary = {
+  'agents.builtin.build': 'التطوير',
+  'agents.builtin.plan': 'التخطيط',
+  'agents.builtin.general': 'عام',
+  'agents.builtin.explore': 'الاستكشاف',
+  'settings.appearance.font.system': 'خط النظام',
+  'settings.appearance.font.systemMono': 'خط النظام ثابت العرض',
   'quota.family.zen': 'نماذج Zen',
   'quota.value.requests': 'الطلبات: {count}',
   'quota.value.spent': 'تم إنفاق {spent}',
@@ -282,7 +302,9 @@ export const dict: I18nDictionary = {
   'common.language.turkish': 'التركية',
   'common.language.arabic': 'العربية',
   'common.language.hebrew': 'العبرية',
+  'common.language.italian': 'الإيطالية',
   'common.language.dutch': 'الهولندية',
+  'common.language.galician': 'الجاليكية',
   'common.revealPath.finder': 'إظهار في Finder',
   'common.revealPath.fileExplorer': 'فتح في مستكشف الملفات',
   'common.revealPath.fileManager': 'فتح في مدير الملفات',
@@ -314,9 +336,9 @@ export const dict: I18nDictionary = {
   'mobile.connect.notice.unreachable': 'تعذّر الوصول إلى {label}. تحقق من أن الخادم يعمل.',
   'mobile.connect.notice.relayLimit': "رفض مرحّل OpenChamber الاتصال بـ {label}: عدد كبير جدًا من الأجهزة أو محاولات إعادة الاتصال. أغلق OpenChamber على جهاز آخر أو انتظر دقيقة، ثم اضغط على {label} للمحاولة مرة أخرى.",
   'mobile.connect.notice.authExpired': 'انتهت صلاحية الوصول إلى {label} أو أُلغيت. سجّل الدخول مجددًا.',
-  'mobile.connect.recovery.description': 'تعذّر الاتصال بالخادم المحفوظ. تحقق من أنه يعمل، أو اختر نسخة أخرى.',
+  'mobile.connect.recovery.description': 'تعذّر الاتصال بالخادم المحفوظ. تحقق من أنه يعمل، أو اختر جهازًا آخر.',
   'mobile.connect.scanQr': 'مسح رمز QR',
-  'mobile.connect.welcome.scanHint': 'على حاسوبك، افتح «إضافة جهاز» لإظهار رمز QR، ثم امسحه هنا.',
+  'mobile.connect.welcome.scanHint': 'على حاسوبك، افتح «{computer}» واختر «{phone}». أنشئ رمز QR وامسحه هنا.',
   'mobile.connect.advanced': 'متقدم',
   'mobile.connect.manual.toggle': 'الاتصال عبر العنوان',
   'mobile.connect.scan.permissionDenied': 'الوصول إلى الكاميرا متوقف. فعّله في الإعدادات لمسح رمز QR.',
@@ -338,16 +360,16 @@ export const dict: I18nDictionary = {
   'mobile.connect.error.relayLimit': "رفض مرحّل OpenChamber الاتصال: عدد كبير جدًا من الأجهزة أو محاولات إعادة الاتصال. أغلق OpenChamber على جهاز آخر أو انتظر دقيقة، ثم حاول مرة أخرى.",
   'mobile.connect.error.authRequired': 'يتطلب هذا الخادم كلمة مرور أو رمز عميل مميزًا.',
   'mobile.connect.error.passwordFailed': 'تعذّر فتح قفل هذا الخادم. تحقق من كلمة المرور.',
-  'mobile.instances.addTitle': 'إضافة نسخة',
+  'mobile.instances.addTitle': 'إضافة جهاز',
   'mobile.instances.addManual': 'الإضافة عبر العنوان',
-  'mobile.instances.editTitle': 'تعديل النسخة',
+  'mobile.instances.editTitle': 'تعديل الجهاز',
   'mobile.instances.edit': 'تعديل',
   'mobile.instances.delete': 'حذف',
   'mobile.instances.confirmDeleteAria': 'تأكيد حذف {label}',
   'mobile.instances.cancelEdit': 'إلغاء',
   'mobile.instances.label.label': 'الاسم',
   'mobile.instances.label.placeholder': 'اسم عرض اختياري',
-  'mobile.instances.saveNew': 'حفظ النسخة',
+  'mobile.instances.saveNew': 'حفظ الجهاز',
   'mobile.instances.status.connectedDirect': 'متصل · شبكة محلية',
   'mobile.instances.status.connectedRelay': 'متصل · مرحّل خاص',
   'mobile.instances.saveEdit': 'حفظ التغييرات',
@@ -369,7 +391,7 @@ export const dict: I18nDictionary = {
   'mobile.menu.files': 'الملفات',
   'mobile.menu.git': 'Git',
   'mobile.menu.terminal': 'الطرفية',
-  'mobile.menu.instances': 'النسخ',
+  'mobile.menu.instances': 'الأجهزة',
   'mobile.menu.update': 'تحديث',
   'mobile.menu.settings': 'الإعدادات',
   'mobile.sessions.newChatCta': 'محادثة جديدة في {project}',
@@ -463,7 +485,7 @@ export const dict: I18nDictionary = {
   'layout.rightSidebar.git': 'Git',
   'layout.rightSidebar.files': 'الملفات',
   'layout.rightSidebar.context': 'السياق',
-  'layout.services.instance': 'النسخة',
+  'layout.services.instance': 'الجهاز',
   'layout.services.usage': 'الاستخدام',
   'sessions.sidebar.header.actions.closeSessions': 'إغلاق الجلسات',
   'sessions.sidebar.header.actions.addProject': 'إضافة مشروع',
@@ -981,6 +1003,7 @@ export const dict: I18nDictionary = {
   'sessions.sidebar.group.issue.status.open': 'مشكلة مفتوحة',
   'sessions.sidebar.group.issue.status.completed': 'مكتملة',
   'sessions.sidebar.group.issue.status.notPlanned': 'غير مخطط لها',
+  'sessions.sidebar.group.issue.status.duplicate': 'مكرر',
   'sessions.sidebar.group.pr.status.draft': 'مسودة PR',
   'sessions.sidebar.group.mr.status.draft': 'مسودة MR',
   'sessions.sidebar.group.pr.status.closed': 'مغلق',
@@ -2267,6 +2290,8 @@ export const dict: I18nDictionary = {
   'chat.extensionWait.actions.stop': 'إيقاف الانتظار',
   'chat.extensionWait.toast.stopFailed': 'تعذّر الوصول إلى الخادم لإيقاف الانتظار. حاول مرة أخرى.',
   'chat.draftDirtyNotice.tooltip': "لديك تغييرات غير مودعة في هذا الفرع.\nقد تتعارض جلسة جديدة معها. قد ترغب في إيداعها أولًا أو استخدام شجرة عمل (worktree) أخرى.",
+  'chat.draftDirtyNotice.label': 'تغييرات غير مودعة',
+  'chat.draftDirtyNotice.shortLabel': 'غير مودعة',
   'chat.draftDirtyNotice.indicatorAria': 'تغييرات غير مودعة في هذا المجلد',
   'diffView.hunk.label': 'المقاطع',
   'diffView.hunk.stage': 'إدراج',
@@ -2365,7 +2390,7 @@ export const dict: I18nDictionary = {
   'inlineComment.actions.deleteComment': 'حذف التعليق',
   'inlineComment.toast.selectSessionToSave': 'اختر جلسة لحفظ التعليق',
   'inlineComment.toast.noRoom': 'تعذّر حفظ التعليق: استهلكت التعليقات غير المرسلة المساحة المتاحة. أرسل بعضها أو احذفه، في هذه الجلسة أو في جلسة أخرى، ثم حاول مرة أخرى.',
-  'header.services.openWithCurrent': 'فتح النسخة والاستخدام وMCP (الحالية: {current})',
+  'header.services.openWithCurrent': 'فتح الجهاز والاستخدام وMCP (الحالي: {current})',
   'header.services.open': 'فتح الخدمات والاستخدام وMCP',
   'header.services.title': 'الخدمات',
   'header.services.viewAria': 'عرض الخدمات',
@@ -2375,11 +2400,11 @@ export const dict: I18nDictionary = {
   'header.services.noRateLimits': 'لا تتوفر حدود للمعدّل.',
   'header.services.noRateLimitsReported': 'لم يُبلَّغ عن حدود للمعدّل.',
   'header.services.usageRefreshFailedStale': 'يُعرض الاستخدام المستلم سابقًا. تعذّر التحديث: {error}',
-  'header.services.remoteUpdate.title': 'تحديث النسخة البعيدة',
+  'header.services.remoteUpdate.title': 'تحديث الجهاز',
   'header.services.remoteUpdate.checking': 'جارٍ البحث عن تحديثات…',
-  'header.services.remoteUpdate.upToDate': 'هذه النسخة محدّثة.',
-  'header.services.remoteUpdate.available': 'الإصدار {version} متاح لهذه النسخة.',
-  'header.services.remoteUpdate.error': 'تعذّر التحقق من تحديثات النسخة البعيدة',
+  'header.services.remoteUpdate.upToDate': 'هذا الجهاز محدّث.',
+  'header.services.remoteUpdate.available': 'الإصدار {version} متاح لهذا الجهاز.',
+  'header.services.remoteUpdate.error': 'تعذّر التحقق من تحديثات الجهاز',
   'header.services.remoteUpdate.actions.open': 'تحديث',
   'header.services.used': 'المستخدم',
   'header.services.remaining': 'المتبقي',
@@ -2718,6 +2743,8 @@ export const dict: I18nDictionary = {
   'chat.promptNavigator.aria': 'التنقل بين الطلبات',
   'chat.promptNavigator.currentPrompt': 'الطلب الحالي',
   'chat.promptNavigator.loadMore': 'تحميل المزيد من الطلبات',
+  'chat.promptNavigator.searchPlaceholder': 'البحث في الطلبات...',
+  'chat.promptNavigator.emptySearch': 'لا توجد طلبات مطابقة',
   'chat.timeline.relative.justNow': 'الآن',
   'chat.timeline.relative.minutesAgo': 'قبل {count} د',
   'chat.timeline.relative.hoursAgo': 'قبل {count} س',
@@ -2958,12 +2985,15 @@ export const dict: I18nDictionary = {
   'chat.messageBody.toast.generateImageFailed': 'تعذّر إنشاء الصورة',
   'chat.chatInput.actions.commands': 'الأوامر',
   'chat.chatInput.actions.attachFiles': 'إرفاق ملفات',
+  'chat.chatInput.actions.takePhoto': 'التقاط صورة',
   'chat.chatInput.actions.addAttachment': 'إضافة مرفق',
   'chat.chatInput.actions.modelAgentSettings': 'إعدادات النموذج والوكيل',
   'chat.chatInput.actions.sendMessageAria': 'إرسال الرسالة',
   'chat.chatInput.actions.queueMessageAria': 'إضافة الرسالة إلى قائمة الانتظار',
   'chat.chatInput.actions.stopGeneratingAria': 'إيقاف التوليد',
   'chat.chatInput.placeholder.shell': 'أدخل أمر shell…',
+  'chat.chatInput.agentStatus.nextMessage': 'الرسالة التالية ستذهب إلى \u2068{agent}\u2069',
+  'chat.chatInput.agentStatus.selected': 'الوكيل المحدد: \u2068{agent}\u2069',
   'chat.chatInput.placeholder.chat': 'خطّط أو ابنِ أو اسأل. @ للإشارة، $ للمهارات، / للأوامر',
   'chat.chatInput.placeholder.chatCompact': 'خطّط أو ابنِ أو اسأل',
   'chat.chatInput.placeholder.selectSession': 'اختر جلسة أو أنشئ واحدة لبدء المحادثة',
@@ -3002,6 +3032,7 @@ export const dict: I18nDictionary = {
   'chat.chatInput.toast.skillLoadFailed': 'لم تُحمَّل المهارة "{skill}" من خادم MCP الخاص بها. تأكد من أن الخادم متصل في الإعدادات، ثم أعد الإرسال.',
   'chat.chatInput.toast.noModelSelected': 'اختر موفرًا ونموذجًا قبل الإرسال.',
   'chat.chatInput.toast.clipboardAttachFailed': 'تعذّر إرفاق الصورة من الحافظة',
+  'chat.chatInput.toast.photoAttachFailed': 'تعذّرت قراءة الصورة',
   'chat.chatInput.toast.clipboardTextAttachFailed': 'تعذّر إرفاق النص الملصق كملف',
   'chat.chatInput.largeTextPaste.title': 'تم اكتشاف نص كبير',
   'chat.chatInput.largeTextPaste.attach': 'إرفاق كملف',
@@ -3042,6 +3073,7 @@ export const dict: I18nDictionary = {
   'chat.chatInput.draftPicker.searchBranches': 'البحث في الفروع…',
   'chat.chatInput.draftPicker.noProjectsFound': 'لم يتم العثور على مشاريع.',
   'chat.chatInput.draftPicker.addProject': 'إضافة مشروع…',
+  'chat.chatInput.draftPicker.noBranchesFound': 'لم يتم العثور على فروع أو أشجار عمل.',
   'chat.chatInput.worktrees': 'أشجار العمل (worktrees)',
   'chat.chatInput.worktreeQuick': 'شجرة عمل سريعة',
   'chat.chatInput.worktreeCustom': 'شجرة عمل جديدة…',
@@ -3356,14 +3388,14 @@ export const dict: I18nDictionary = {
   'openInApp.actions.refreshApps': 'تحديث التطبيقات',
   'openInApp.toast.pathCopied': 'تم نسخ المسار إلى الحافظة',
   'openInApp.toast.sshOpenFailed': 'تعذّر فتح {app}. تأكد من أنه مثبّت على هذا الكمبيوتر.',
-  'openInApp.toast.sshInstanceChanged': 'انتقلت هذه النافذة إلى مثيل آخر قبل فتح {app}. حاول مرة أخرى.',
-  'openInApp.toast.sshSettingsMismatch': 'لن يتصل {app} بالطريقة التي يتصل بها هذا المثيل: أمر SSH الخاص به يضبط {settings}، ولا يقرأها {app}. انقلها إلى إدخال المضيف في ~/.ssh/config.',
-  'openInApp.toast.sshUnresolved': 'تعذّرت قراءة إعدادات SSH لهذا المثيل، لذلك لم يُفتح {app}. تحقق من أمر SSH الخاص به.',
+  'openInApp.toast.sshInstanceChanged': 'انتقلت هذه النافذة إلى جهاز آخر قبل فتح {app}. حاول مرة أخرى.',
+  'openInApp.toast.sshSettingsMismatch': 'لن يتصل {app} بالطريقة التي يتصل بها هذا الجهاز: أمر SSH الخاص به يضبط {settings}، ولا يقرأها {app}. انقلها إلى إدخال المضيف في ~/.ssh/config.',
+  'openInApp.toast.sshUnresolved': 'تعذّرت قراءة إعدادات SSH لهذا الجهاز، لذلك لم يُفتح {app}. تحقق من أمر SSH الخاص به.',
   'openInApp.toast.sshUnsupported': 'لا يستطيع {app} فتح هذا المشروع عبر SSH.',
   'projectActions.actions.addActionAria': 'إضافة إجراء',
   'projectActions.actions.addAction': 'إضافة إجراء',
   'projectActions.actions.addNewAction': 'إضافة إجراء جديد',
-  'projectActions.actions.autoDiscover': 'اكتشاف تلقائي',
+  'projectActions.actions.autoDiscover': "اكتشاف خادم التطوير تلقائيًا",
   'projectActions.menu.sharedBadge': 'المستودع',
   'projects.sharedTrust.title': 'هل تريد تشغيل الأوامر المخزنة في هذا المستودع؟',
   'projects.sharedTrust.description': 'يحدد {path} في هذا المستودع أوامر تعمل على هذا الجهاز. ثق بها مرة واحدة، ولن يسألك OpenChamber مجددًا إلا عند تغييرها.',
@@ -3427,7 +3459,7 @@ export const dict: I18nDictionary = {
   'sessionAuth.locked.unlockTitle': 'فتح قفل OpenChamber',
   'sessionAuth.locked.tunnelDescription': 'افتح هذا النفق باستخدام رابط الاتصال لمرة واحدة من تطبيق سطح المكتب.',
   'sessionAuth.locked.passwordDescription': 'هذه الجلسة محمية بكلمة مرور.',
-  'sessionAuth.locked.hostSwitcherHint': 'استخدم «محلي» إذا تعذّر الوصول إلى النسخة البعيدة.',
+  'sessionAuth.locked.hostSwitcherHint': 'استخدم «محلي» إذا تعذّر الوصول إلى الجهاز البعيد.',
   'sessionAuth.actions.cancelPasskey': 'إلغاء مفتاح المرور',
   'sessionAuth.actions.usePasskey': 'استخدام مفتاح المرور',
   'sessionAuth.actions.unlockingAria': 'جارٍ فتح القفل',
@@ -3439,7 +3471,7 @@ export const dict: I18nDictionary = {
   'sessionAuth.password.placeholder': 'أدخل كلمة المرور',
   'sessionAuth.toast.passkeyAdded': 'تمت إضافة مفتاح المرور',
   'sessionAuth.toast.passkeySetupCanceled': 'تم إلغاء إعداد مفتاح المرور',
-  'desktopHostSwitcher.title': 'النسخة',
+  'desktopHostSwitcher.title': 'الجهاز',
   'desktopHostSwitcher.description': 'التبديل بين خوادم OpenChamber المحلية والبعيدة',
   'desktopHostSwitcher.header.current': 'الحالية',
   'desktopHostSwitcher.header.default': 'الافتراضية',
@@ -3455,7 +3487,7 @@ export const dict: I18nDictionary = {
   'desktopHostSwitcher.status.relayLimit': "تم بلوغ حد المرحّل",
   'desktopHostSwitcher.status.unknown': 'غير معروف',
   'desktopHostSwitcher.status.ping': ' · زمن الاستجابة {ms} ms',
-  'desktopHostSwitcher.statusAria': 'حالة النسخة',
+  'desktopHostSwitcher.statusAria': 'حالة الجهاز',
   'desktopHostSwitcher.sshPhase.ready': 'جاهز',
   'desktopHostSwitcher.sshPhase.error': 'خطأ',
   'desktopHostSwitcher.sshPhase.reconnecting': 'جارٍ إعادة الاتصال',
@@ -3470,37 +3502,37 @@ export const dict: I18nDictionary = {
   'desktopHostSwitcher.sshPhase.forwardingPorts': 'جارٍ إعادة توجيه المنافذ',
   'desktopHostSwitcher.sshPhase.idle': 'خامل',
   'desktopHostSwitcher.ssh.needInstancesHint': 'تحتاج إلى نسخ SSH؟ أدرها من الإعدادات.',
-  'desktopHostSwitcher.ssh.instanceFallback': 'نسخة SSH',
+  'desktopHostSwitcher.ssh.instanceFallback': 'جهاز SSH',
   'desktopHostSwitcher.ssh.connectingTo': 'جارٍ الاتصال بـ {host}',
   'desktopHostSwitcher.actions.refresh': 'تحديث',
-  'desktopHostSwitcher.actions.refreshInstancesAria': 'تحديث النسخ',
+  'desktopHostSwitcher.actions.refreshInstancesAria': 'تحديث الأجهزة',
   'desktopHostSwitcher.actions.remoteSsh': 'SSH بعيد',
-  'desktopHostSwitcher.actions.instanceActionsAria': 'إجراءات النسخة',
+  'desktopHostSwitcher.actions.instanceActionsAria': 'إجراءات الجهاز',
   'desktopHostSwitcher.actions.edit': 'تعديل',
   'desktopHostSwitcher.actions.delete': 'حذف',
   'desktopHostSwitcher.actions.connect': 'اتصال',
-  'desktopHostSwitcher.actions.defaultInstanceAria': 'النسخة الافتراضية',
+  'desktopHostSwitcher.actions.defaultInstanceAria': 'الجهاز الافتراضي',
   'desktopHostSwitcher.actions.setAsDefaultAria': 'تعيين كافتراضية',
   'desktopHostSwitcher.actions.setAsDefault': 'تعيين كافتراضية',
   'desktopHostSwitcher.actions.openInNewWindowAria': 'فتح في نافذة جديدة',
   'desktopHostSwitcher.actions.openInNewWindow': 'فتح في نافذة جديدة',
-  'desktopHostSwitcher.actions.addInstance': 'إضافة نسخة',
+  'desktopHostSwitcher.actions.addInstance': 'إضافة جهاز',
   'desktopHostSwitcher.actions.cancel': 'إلغاء',
   'desktopHostSwitcher.actions.save': 'حفظ',
   'desktopHostSwitcher.actions.add': 'إضافة',
   'desktopHostSwitcher.actions.switchToLocal': 'التبديل إلى المحلية',
   'desktopHostSwitcher.actions.retry': 'إعادة المحاولة',
-  'desktopHostSwitcher.actions.switchInstanceAria': 'تبديل النسخة',
-  'desktopHostSwitcher.actions.switchInstance': 'تبديل النسخة',
+  'desktopHostSwitcher.actions.switchInstanceAria': 'تبديل الجهاز',
+  'desktopHostSwitcher.actions.switchInstance': 'تبديل الجهاز',
   'desktopHostSwitcher.actions.switchToAria': 'التبديل إلى {instance}',
   'desktopHostSwitcher.field.labelPlaceholder': 'التسمية',
   'desktopHostSwitcher.field.labelOptionalPlaceholder': 'التسمية (اختياري)',
   'desktopHostSwitcher.field.urlPlaceholder': 'https://host:port',
-  'desktopHostSwitcher.state.limitedOnPage': 'مبدّل النسخ محدود في هذه الصفحة. استخدم «محلي» للاستعادة.',
+  'desktopHostSwitcher.state.limitedOnPage': 'مبدّل الأجهزة محدود في هذه الصفحة. استخدم «محلي» للاستعادة.',
   'desktopHostSwitcher.state.loading': 'جارٍ التحميل…',
-  'desktopHostSwitcher.state.instanceUnreachable': 'يتعذّر الوصول إلى النسخة',
-  'desktopHostSwitcher.edit.title': 'تعديل النسخة',
-  'desktopHostSwitcher.add.title': 'إضافة نسخة',
+  'desktopHostSwitcher.state.instanceUnreachable': 'تعذّر الوصول إلى الجهاز',
+  'desktopHostSwitcher.edit.title': 'تعديل الجهاز',
+  'desktopHostSwitcher.add.title': 'إضافة جهاز',
   'desktopHostSwitcher.error.failedToSave': 'تعذّر الحفظ',
   'desktopHostSwitcher.error.failedToLoad': 'تعذّر التحميل',
   'desktopHostSwitcher.error.invalidUrl': 'URL غير صالح (يجب أن يكون http/https)',
@@ -3510,17 +3542,17 @@ export const dict: I18nDictionary = {
   'desktopHostSwitcher.error.failedToOpenNewWindow': 'تعذّر فتح نافذة جديدة',
   'desktopHostSwitcher.instance.local': 'محلي',
   'tray.instance.local': 'OpenChamber المحلي',
-  'tray.instance.fallback': 'مثيل',
-  'desktopHostSwitcher.instance.fallback': 'نسخة',
-  'desktopHostSwitcher.startup.title': 'نسخة SSH الافتراضية غير متاحة',
+  'tray.instance.fallback': 'الجهاز',
+  'desktopHostSwitcher.instance.fallback': 'الجهاز',
+  'desktopHostSwitcher.startup.title': 'جهاز SSH الافتراضي غير متاح',
   'desktopHostSwitcher.startup.connectingTo': 'جارٍ الاتصال بـ {host}…',
-  'desktopHostSwitcher.startup.failed': 'تعذّر الاتصال بنسخة SSH الافتراضية.',
-  'desktopHostSwitcher.toast.sshConnected': "تم الاتصال بنسخة SSH \"{host}\"",
-  'desktopHostSwitcher.toast.sshFailedToConnect': "تعذّر الاتصال بنسخة SSH \"{host}\"",
-  'desktopHostSwitcher.toast.instanceUnreachable': "يتعذّر الوصول إلى النسخة \"{host}\"",
+  'desktopHostSwitcher.startup.failed': 'تعذّر الاتصال بجهاز SSH الافتراضي.',
+  'desktopHostSwitcher.toast.sshConnected': "تم الاتصال بجهاز SSH \"{host}\"",
+  'desktopHostSwitcher.toast.sshFailedToConnect': "تعذّر الاتصال بجهاز SSH \"{host}\"",
+  'desktopHostSwitcher.toast.instanceUnreachable': "تعذّر الوصول إلى الجهاز \"{host}\"",
   'desktopHostSwitcher.toast.relayLimit': "رفض مرحّل OpenChamber الاتصال بـ \"{host}\": عدد كبير جدًا من الأجهزة أو محاولات إعادة الاتصال. أغلق OpenChamber على جهاز آخر أو انتظر دقيقة، ثم حاول مرة أخرى.",
   'relayConnection.limitReached.title': "رفض مرحّل OpenChamber الاتصال",
-  'relayConnection.limitReached.description': "عدد كبير جدًا من الأجهزة أو محاولات إعادة الاتصال لهذه النسخة. أغلق OpenChamber على جهاز آخر أو انتظر دقيقة، ثم حاول مرة أخرى.",
+  'relayConnection.limitReached.description': "عدد كبير جدًا من الأجهزة أو محاولات إعادة الاتصال لهذا الجهاز. أغلق OpenChamber على جهاز آخر أو انتظر دقيقة، ثم حاول مرة أخرى.",
   'relayConnection.limitReached.retry': "حاول مرة أخرى",
   'miniChat.window.title': 'محادثة مصغّرة',
   'miniChat.header.newSession': 'جلسة جديدة',
@@ -3653,7 +3685,7 @@ export const dict: I18nDictionary = {
   'onboarding.remoteConnection.actions.chooseDifferentServer': 'اختيار خادم آخر',
   'onboarding.remoteConnection.actions.useLocalInstead': 'استخدام المحلي بدلًا من ذلك',
   'onboarding.remoteConnection.probe.authMessage': 'يتطلب الخادم المصادقة. لا يزال بإمكانك الاتصال، لكن قد تحتاج إلى تقديم بيانات الاعتماد.',
-  'onboarding.remoteConnection.probe.updateRecommendedMessage': 'تعمل هذه النسخة بإصدار مختلف من OpenChamber. يمكنك الاتصال، لكن حدّث التطبيقين إذا لم يعمل شيء ما.',
+  'onboarding.remoteConnection.probe.updateRecommendedMessage': 'يعمل هذا الجهاز بإصدار مختلف من OpenChamber. يمكنك الاتصال، لكن حدّث التطبيقين إذا لم يعمل شيء ما.',
   'onboarding.remoteConnection.probe.incompatibleMessage': 'يعمل OpenChamber على الخادم لكنه غير متوافق مع إصدار هذا التطبيق. حدّث OpenChamber على الخادم ثم أعد المحاولة.',
   'onboarding.remoteConnection.probe.wrongServiceMessage': 'استجاب الخادم لكنه لا يشغّل OpenChamber. تحقق من أن العنوان يشير إلى خادم OpenChamber.',
   'onboarding.remoteConnection.probe.unreachableMessage': 'تعذّر الوصول إلى الخادم. تحقق من اتصالك بالشبكة ومن عنوان الخادم.',
@@ -3870,12 +3902,15 @@ export const dict: I18nDictionary = {
   'common.duration.secondsCompact': '{seconds} ث',
   'common.duration.minutesSecondsCompact': '{minutes} د {seconds} ث',
   'common.duration.hoursMinutesCompact': '{hours} س {minutes} د',
+  'common.duration.daysHoursCompact': '{days} ي {hours} س',
   'contextFileOpen.failure.tooLarge': '{name} أكبر من أن يُفتح',
   'contextFileOpen.failure.tooLargeDetail': 'أكثر من {count} سطر · {size}',
   'contextFileOpen.failure.tooLargeSize': 'أكبر من {limit} · {size}',
   'contextFileOpen.failure.missing': 'لم يُعثر على {name}',
   'contextFileOpen.failure.unreadable': 'تعذّر فتح {name}',
   'quota.window.5h': '5 ساعات',
+  'quota.reset.inDuration': 'خلال {duration}',
+  'quota.reset.lessThanMinute': 'أقل من دقيقة',
   'quota.window.7d': 'حد 7 أيام',
   'quota.window.extraUsage': 'استخدام إضافي',
   'quota.window.weekly': 'أسبوعي',
@@ -3947,6 +3982,21 @@ export const dict: I18nDictionary = {
   'chat.workStatus.action.openMr': 'فتح طلب الدمج',
   'chat.workStatus.action.openSubagent': 'فتح {name}',
   'chat.workStatus.section.usage': 'الاستخدام',
+  'chat.workStatus.usage.limitReset.session': 'إعادات تعيين 5 ساعات المتاحة',
+  'chat.workStatus.usage.limitReset.weekly': 'إعادات التعيين الأسبوعية المتاحة',
+  'chat.workStatus.usage.limitReset.model': 'إعادات تعيين {model} المتاحة',
+  'chat.workStatus.usage.limitReset.general': 'إعادات تعيين الحد المتاحة',
+  'chat.workStatus.usage.limitReset.until': 'حتى {date}',
+  'chat.workStatus.usage.limitReset.use': 'استخدام إعادة تعيين الآن',
+  'chat.workStatus.usage.limitReset.confirm.title': 'هل تريد استخدام إعادة تعيين الحد؟',
+  'chat.workStatus.usage.limitReset.confirm.session': 'يعيد {provider} حد 5 ساعات إلى كامله فورًا. يستهلك هذا إعادة تعيين واحدة ولا يمكن التراجع عنه.',
+  'chat.workStatus.usage.limitReset.confirm.weekly': 'يعيد {provider} الحد الأسبوعي إلى كامله فورًا. يستهلك هذا إعادة تعيين واحدة ولا يمكن التراجع عنه.',
+  'chat.workStatus.usage.limitReset.confirm.model': 'يعيد {provider} الاستخدام الأسبوعي الذي صرفته على {model}. يستهلك هذا إعادة تعيين واحدة ولا يمكن التراجع عنه.',
+  'chat.workStatus.usage.limitReset.confirm.general': 'يعيد {provider} حدودك إلى كاملها فورًا. يستهلك هذا إعادة تعيين واحدة ولا يمكن التراجع عنه.',
+  'chat.workStatus.usage.limitReset.confirm.action': 'استخدام إعادة التعيين',
+  'chat.workStatus.usage.limitReset.used': 'تم استخدام إعادة تعيين الحد',
+  'chat.workStatus.usage.limitReset.useFailed': 'تعذّر استخدام إعادة تعيين الحد',
+  'chat.workStatus.usage.limitReset.unconfirmed': 'تعذّر تأكيد إعادة تعيين الحد',
   'chat.workStatus.section.telemetry': 'إحصاءات الدور',
   'chat.workStatus.section.team': 'الفريق',
   'chat.workStatus.team.role.lead': 'قائد الفريق',
@@ -4286,7 +4336,7 @@ export const dict: I18nDictionary = {
   'chat.fileOpenRequest.toast.openSession': 'فتح الجلسة',
   'chat.revertPopover.staged': 'تم التراجع: {count}',
   'chat.workStatus.mcp.needsAuthHint': 'سجّل الدخول إلى خادم MCP هذا من الإعدادات → MCP.',
-  'header.services.tooltip.currentInstance': 'النسخة الحالية: {current} ({toggle})',
+  'header.services.tooltip.currentInstance': 'الجهاز الحالي: {current} ({toggle})',
   'header.workStatusPanel.showOverlay': 'إظهار حالة العمل فوق المحادثة',
   'settings.mcp.page.connection.title': 'طريقة الوصول إليه',
   'settings.mcp.page.connection.description': 'الصق الأمر الذي يشغّله، أو رابط خادم مستضاف.',
@@ -4475,7 +4525,7 @@ export const dict: I18nDictionary = {
   'chat.trustPaused.action': 'مراجعة والثقة',
   'chat.worktreeSetup.running': 'جارٍ إعداد شجرة العمل: تشغيل أوامر الإعداد الخاصة بالمشروع…',
   'chat.draft.creatingSession': 'جارٍ إنشاء الجلسة…',
-  'desktopHostSwitcher.startup.fellBackToLocal': 'لم يُفتح اتصالها، لذا بدأ OpenChamber على النسخة المحلية. اتصل بها من مبدّل النسخ عندما يصبح الوصول إليها ممكنًا.',
+  'desktopHostSwitcher.startup.fellBackToLocal': 'لم يُفتح الاتصال به، لذا بدأ OpenChamber على الجهاز المحلي. اتصل به من مبدّل الأجهزة عندما يصبح الوصول إليه ممكنًا.',
   'desktopSafeStart.title': 'تعطّل OpenChamber مرارًا',
   'desktopSafeStart.description': 'أُغلقت اللوحات وطُويت المجلدات.',
   'chat.chatInput.contextPreview.cancelEdit': 'إلغاء التعديل',
@@ -4488,6 +4538,7 @@ export const dict: I18nDictionary = {
   ...settingsDict,
   ...selectionApprovalI18n.ar,
   ...linearIssuePickerI18n.ar,
+  ...machineWorkI18n.ar,
   ...referencePickerI18n.ar,
   ...repositoryDiscussionsI18n.ar,
   ...sessionMenuHintsI18n.ar,
@@ -4498,22 +4549,26 @@ export const dict: I18nDictionary = {
   ...surfacePanelI18n.ar,
   ...fileArtifactsI18n.ar,
   ...fileContentSearchI18n.ar,
+  ...fileDownloadsI18n.ar,
   ...fileEditorAidsI18n.ar,
   ...htmlRenderI18n.ar,
   ...debuggerToolI18n.ar,
   ...advisorI18n.ar,
   ...checkpointsI18n.ar,
   ...backlogI18n.ar,
+  ...mcpAppsI18n.ar,
   ...browserAuthI18n.ar,
+  ...accountLoginI18n.ar,
   ...documentToolbarI18n.ar,
   ...uiBlocksI18n.ar,
-  ...updateDialogCanaryI18n.ar, ...updateIdleI18n.ar,
+  ...updateDialogCanaryI18n.ar, ...updateIdleI18n.ar, ...connectLinkHeadersI18n.ar, ...machineUpdateI18n.ar,
   ...aboutReleaseNotesI18n.ar,
   ...themePackageI18n.ar,
   ...connectionUnavailableI18n.ar,
   ...partLoadFailedI18n.ar,
   ...updateCheckErrorsI18n.ar,
   ...secretRequestI18n.ar,
+  ...folderGoneI18n.ar,
   ...questionsInChatI18n.ar,
   ...sessionNoticesI18n.ar,
   ...settingsHintsI18n.ar,
@@ -4522,13 +4577,17 @@ export const dict: I18nDictionary = {
   ...sessionWarmingI18n.ar,
   ...sessionCostI18n.ar,
   ...connectionHeartbeatI18n.ar,
+  ...machineUsageI18n.ar,
   ...openCodeProxyI18n.ar,
+  ...workStatusAccountsI18n.ar,
   ...compactionSettingsI18n.ar,
+  ...usageAccountSourceI18n.ar,
   ...heapSnapshotI18n.ar,
   ...consoleBudgetsI18n.ar,
   ...imageToolI18n.ar,
   ...sharePagesI18n.ar,
   ...receivedPagesI18n.ar,
+  ...accountPagesI18n.ar,
   ...memoryDreamingI18n.ar,
   ...usageToolI18n.ar,
   ...externalOpenCodePluginI18n.ar,
@@ -4540,10 +4599,15 @@ export const dict: I18nDictionary = {
   ...androidWidgetsI18n.ar,
   ...snippetsI18n.ar,
   ...sidebarWorkI18n.ar,
+  ...machinesInWindowI18n.ar,
+  ...machineDelegationI18n.ar,
+  ...machineSatellitesI18n.ar,
+  ...machinesUnifiedI18n.ar,
   ...sidebarSectionsI18n.ar,
   ...worktreeArchiveI18n.ar,
   ...operatorChildrenI18n.ar,
   ...leadI18n.ar,
+  ...syncedItemsI18n.ar,
   ...omniSearchI18n.ar,
   ...overviewI18n.ar,
   ...isolatedSpacesI18n.ar,

@@ -128,4 +128,20 @@ export const advisorI18n = {
     'chat.advisor.label': '顧問：',
     'chat.advisor.more': '還有 {count} 條',
   },
+  it: {
+    'settings.openchamber.visual.field.sessionAdvisor': 'Rivedi ogni turno (advisor)',
+    'settings.openchamber.visual.field.sessionAdvisorAria': 'Rivedi ogni turno completato e mostra i rilievi sotto la risposta',
+    'settings.openchamber.visual.field.sessionAdvisorInfo': 'Dopo un turno che ha modificato file, controlla le modifiche con le regole integrate, rilegge i file che il turno ha toccato e chiede alla Small Model cosa trova. I rilievi compaiono sotto la risposta.',
+    'chat.advisor.aria': 'Rilievi dell\'advisor sul turno',
+    'chat.advisor.label': 'Advisor:',
+    'chat.advisor.more': '+{count} altri',
+  },
+  gl: {
+    'settings.openchamber.visual.field.sessionAdvisor': 'Revisar cada quenda (advisor)',
+    'settings.openchamber.visual.field.sessionAdvisorAria': 'Revisa cada quenda rematada e mostra as achegas baixo a resposta',
+    'settings.openchamber.visual.field.sessionAdvisorInfo': 'Despois dunha quenda que cambiou ficheiros, comproba os cambios coas regras integradas, relé os ficheiros que a quenda tocou e pregúntalle ao modelo pequeno o que atopa. As achegas aparecen baixo a resposta.',
+    'chat.advisor.aria': 'Achadas do advisor na quenda',
+    'chat.advisor.label': 'Advisor:',
+    'chat.advisor.more': '+{count} máis',
+  },
 };
